@@ -59,7 +59,7 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
   }
 
   Future<void> _openPlaylistSettings() async {
-    final controller = TextEditingController(await _repository.getPlaylistUrl());
+    final controller = TextEditingController(text: await _repository.getPlaylistUrl());
     final formKey = GlobalKey<FormState>();
     final saved = await showDialog<bool>(
       context: context,
