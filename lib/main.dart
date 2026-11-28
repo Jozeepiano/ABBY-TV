@@ -41,7 +41,7 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
   final _searchController = TextEditingController();
   int _selectedTab = 0;
   String _search = '';
-  String _selectedCategory = 'All';\n  String _selectedCategory = 'All';
+  String _selectedCategory = 'All';
 
   @override
   void dispose() {
