@@ -26,6 +26,29 @@ jobs:
           sed -i "s/applicationId = \"com.abbytv.app\"/applicationId = \"com.abbytv.app\"/" android/app/build.gradle.kts || true
           sed -i 's/android:label="app"/android:label="ABBY TV"/' android/app/src/main/AndroidManifest.xml
 
+      - name: Configure internet and Android TV support
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          path = "android/app/src/main/AndroidManifest.xml"
+          ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
+          ns = "{http://schemas.android.com/apk/res/android}"
+          tree = ET.parse(path)
+          root = tree.getroot()
+          root.insert(0, ET.Element("uses-permission", {ns + "name": "android.permission.INTERNET"}))
+          root.insert(1, ET.Element("uses-feature", {ns + "name": "android.software.leanback", ns + "required": "false"}))
+          root.insert(2, ET.Element("uses-feature", {ns + "name": "android.hardware.touchscreen", ns + "required": "false"}))
+          app = root.find("application")
+          if app is not None:
+              app.set(ns + "label", "ABBY TV")
+              for activity in app.findall("activity"):
+                  for intent in activity.findall("intent-filter"):
+                      categories = [item.get(ns + "name") for item in intent.findall("category")]
+                      if "android.intent.category.LAUNCHER" in categories and "android.intent.category.LEANBACK_LAUNCHER" not in categories:
+                          ET.SubElement(intent, "category", {ns + "name": "android.intent.category.LEANBACK_LAUNCHER"})
+          tree.write(path, encoding="utf-8", xml_declaration=True)
+          PY
+
       - name: Get packages
         run: flutter pub get
 
