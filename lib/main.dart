@@ -273,7 +273,7 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
 
   Widget _mobileNavigation() {
     return NavigationBar(
-      selectedIndex: selectedTab.clamp(0, 3),
+      selectedIndex: selectedTab > 3 ? 3 : selectedTab,
       onDestinationSelected: (value) => setState(() => selectedTab = value),
       backgroundColor: const Color(0xFF111A2A),
       destinations: const [
