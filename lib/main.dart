@@ -40,7 +40,7 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
   final _repository = ChannelRepository();
   final _searchController = TextEditingController();
   int _selectedTab = 0;
-  String _search = '';
+  String _search = '';\n  String _selectedCategory = 'All';
 
   @override
   void dispose() {
@@ -257,6 +257,8 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
             Text(channel.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
             Text(channel.category, style: const TextStyle(color: Color(0xFF91A0B4), fontSize: 12)),
+            const SizedBox(height: 8),
+            const Text('Source pending', style: TextStyle(color: Color(0xFFE2B45B), fontSize: 10, fontWeight: FontWeight.w700)),
           ]),
         ),
       ),
