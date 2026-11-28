@@ -40,7 +40,8 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
   final _repository = ChannelRepository();
   final _searchController = TextEditingController();
   int _selectedTab = 0;
-  String _search = '';\n  String _selectedCategory = 'All';
+  String _search = '';
+  String _selectedCategory = 'All';\n  String _selectedCategory = 'All';
 
   @override
   void dispose() {
@@ -61,10 +62,13 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
                 future: _repository.loadChannels(),
                 builder: (context, snapshot) {
                   final channels = snapshot.data ?? const <Channel>[];
-                  final filtered = channels.where((channel) =>
-                    channel.name.toLowerCase().contains(_search.toLowerCase()) ||
-                    channel.category.toLowerCase().contains(_search.toLowerCase())
-                  ).toList();
+                  final categories = ['All', ...channels.map((c) => c.category).toSet().toList()..sort()];
+                  final filtered = channels.where((channel) {
+                    final matchesSearch = channel.name.toLowerCase().contains(_search.toLowerCase()) ||
+                        channel.category.toLowerCase().contains(_search.toLowerCase());
+                    final matchesCategory = _selectedCategory == 'All' || channel.category == _selectedCategory;
+                    return matchesSearch && matchesCategory;
+                  }).toList();
                   return CustomScrollView(
                     slivers: [
                       SliverPadding(
@@ -75,7 +79,9 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
                             const SizedBox(height: 28),
                             _hero(wide),
                             const SizedBox(height: 28),
-                            _sectionTitle(),
+                            _sectionTitle(filtered.length),
+                            const SizedBox(height: 12),
+                            _categoryFilters(categories),
                             const SizedBox(height: 14),
                             if (snapshot.connectionState == ConnectionState.waiting)
                               const Padding(
@@ -224,11 +230,25 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
     ]),
   );
 
-  Widget _sectionTitle() => const Row(children: [
-    Text('Live channels', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-    Spacer(),
-    Text('CHANNEL GUIDE', style: TextStyle(color: Color(0xFF718096), fontSize: 10, letterSpacing: 1.1, fontWeight: FontWeight.w700)),
+  Widget _sectionTitle(int count) => Row(children: [
+    const Text('Channel catalogue', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+    const SizedBox(width: 9),
+    Text('$count', style: const TextStyle(color: Color(0xFF42CDBB), fontWeight: FontWeight.w800)),
+    const Spacer(),
+    const Text('SOURCES PENDING', style: TextStyle(color: Color(0xFFE2B45B), fontSize: 10, letterSpacing: 1.1, fontWeight: FontWeight.w700)),
   ]);
+
+  Widget _categoryFilters(List<String> categories) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    child: Row(children: categories.map((category) => Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: ChoiceChip(
+        label: Text(category),
+        selected: _selectedCategory == category,
+        onSelected: (_) => setState(() => _selectedCategory = category),
+      ),
+    )).toList()),
+  );
 
   Widget _message(String message) => Container(
     width: double.infinity,
