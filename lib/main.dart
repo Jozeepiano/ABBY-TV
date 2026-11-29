@@ -43,11 +43,13 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
   String _search = '';
   String _selectedCategory = 'All';
   late final Future<List<Channel>> _channelsFuture;
+  late final Future<List<Map<String, dynamic>>> _streamfreeFuture;
 
   @override
   void initState() {
     super.initState();
     _channelsFuture = _repository.loadChannels();
+    _streamfreeFuture = _repository.loadStreamfreeStreams();
   }
 
   @override
@@ -103,6 +105,8 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
                               _message('Bado hakuna channel zilizothibitishwa. Tutaongeza channel names na stream links halali baada ya uhakiki.')
                             else
                               _channelGrid(filtered, wide),
+                            const SizedBox(height: 30),
+                            _streamfreeSection(wide),
                             if (!wide) ...[
                               const SizedBox(height: 24),
                               _mobileNavigation(),
@@ -120,6 +124,96 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
       ),
     );
   }
+
+  Widget _streamfreeSection(bool wide) => FutureBuilder<List<Map<String, dynamic>>>(
+    future: _streamfreeFuture,
+    builder: (context, snapshot) {
+      final events = snapshot.data ?? const <Map<String, dynamic>>[];
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            const Text('STREAMFREE LIVE', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+            const SizedBox(width: 10),
+            const Icon(Icons.circle, color: Color(0xFFE85D5D), size: 9),
+            const Spacer(),
+            Text(snapshot.connectionState == ConnectionState.waiting
+                ? 'Inatafuta mechi…' : '${events.length} events',
+              style: const TextStyle(color: Color(0xFF91A0B4), fontSize: 12)),
+          ]),
+          const SizedBox(height: 8),
+          const Text('Chagua mechi ili ABBY TV iombe stream halisi kutoka API.',
+            style: TextStyle(color: Color(0xFF91A0B4), fontSize: 12)),
+          const SizedBox(height: 14),
+          if (snapshot.connectionState == ConnectionState.waiting)
+            const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator()))
+          else if (snapshot.hasError)
+            _message('Streamfree haipatikani kwa sasa: ${snapshot.error}')
+          else if (events.isEmpty)
+            _message('Hakuna mechi za Streamfree zilizorudishwa na server kwa sasa.')
+          else
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: events.map((event) {
+                final category = (event['category'] ?? '').toString();
+                final key = (event['stream_key'] ?? event['key'] ?? '').toString();
+                final title = (event['name'] ?? event['title'] ??
+                    [event['team1'], event['team2']].where((v) => v != null && v.toString().isNotEmpty).join(' vs ')).toString();
+                final timestamp = event['match_timestamp']?.toString();
+                final league = (event['league'] ?? category).toString();
+                final enabled = category.isNotEmpty && key.isNotEmpty;
+                return SizedBox(
+                  width: wide ? 250 : 215,
+                  child: InkWell(
+                    onTap: !enabled ? null : () {
+                      Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlayerScreen(
+                        channel: Channel(id: key, name: title.isEmpty ? 'Streamfree Live' : title,
+                          category: league),
+                        streamfreeCategory: category,
+                        streamfreeKey: key,
+                        matchTimestamp: timestamp,
+                      )));
+                    },
+                    borderRadius: BorderRadius.circular(16),
+                    child: Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF101827),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: const Color(0xFF26364D)),
+                      ),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Row(children: [
+                          const Icon(Icons.sports_soccer_rounded, color: Color(0xFF42CDBB), size: 22),
+                          const SizedBox(width: 8),
+                          Expanded(child: Text(league, maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Color(0xFF42CDBB), fontSize: 11, fontWeight: FontWeight.w700))),
+                          if (event['viewers'] != null)
+                            Text('${event['viewers']} watching', style: const TextStyle(color: Color(0xFF91A0B4), fontSize: 9)),
+                        ]),
+                        const SizedBox(height: 13),
+                        Text(title.isEmpty ? 'Live match' : title, maxLines: 2, overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                        const SizedBox(height: 12),
+                        Row(children: [
+                          Icon(enabled ? Icons.play_circle_fill_rounded : Icons.info_outline,
+                            color: enabled ? const Color(0xFF42CDBB) : Colors.orangeAccent, size: 18),
+                          const SizedBox(width: 7),
+                          Text(enabled ? 'PLAY LIVE' : 'SOURCE DATA INCOMPLETE',
+                            style: TextStyle(color: enabled ? const Color(0xFF42CDBB) : Colors.orangeAccent,
+                              fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: .5)),
+                        ]),
+                      ]),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+        ],
+      );
+    },
+  );
 
   Widget _sideNavigation() => Container(
     width: 218,
