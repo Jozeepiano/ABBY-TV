@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../config/api_endpoints.dart';
 import '../models/channel.dart';
+import '../models/channel_source.dart';
 
 class ChannelRepository {
   Future<List<Channel>> loadChannels() async {
@@ -17,6 +18,37 @@ class ChannelRepository {
       }
     }
     return _loadLocalChannels();
+  }
+
+  Future<List<ChannelSource>> loadChannelSources(String channelId) async {
+    if (channelId.trim().isEmpty) return const [];
+    for (final baseUrl in ApiEndpoints.apiBases) {
+      try {
+        final base = baseUrl.replaceFirst(RegExp(r'/+$'), '');
+        final uri = Uri.parse(
+          '$base${ApiEndpoints.channelSources(Uri.encodeComponent(channelId))}',
+        );
+        final response = await http
+            .get(uri, headers: const {'Accept': 'application/json'})
+            .timeout(const Duration(seconds: 15));
+        if (response.statusCode < 200 || response.statusCode >= 300) {
+          continue;
+        }
+        final decoded = jsonDecode(response.body);
+        final rows = _extractSourceRows(decoded);
+        final sources = rows
+            .whereType<Map>()
+            .map((row) =>
+                ChannelSource.fromJson(Map<String, dynamic>.from(row)))
+            .where((source) =>
+                source.directUrl != null || source.hasEmbeddedPlayer)
+            .toList(growable: false);
+        if (sources.isNotEmpty) return sources;
+      } catch (_) {
+        // Continue to the next API node.
+      }
+    }
+    return const [];
   }
 
   Future<List<Channel>> _loadRemoteChannels(String apiBaseUrl) async {
@@ -49,6 +81,27 @@ class ChannelRepository {
       for (final key in const ['data', 'channels', 'items', 'results', 'list']) {
         if (value.containsKey(key)) {
           final rows = _extractRows(value[key]);
+          if (rows.isNotEmpty) return rows;
+        }
+      }
+    }
+    return const [];
+  }
+
+  List<dynamic> _extractSourceRows(dynamic value) {
+    if (value is List) return value;
+    if (value is Map) {
+      // Some APIs return one source object instead of an array.
+      if (const [
+        'streamUrl', 'stream_url', 'url', 'm3u8', 'embed_url', 'player_url'
+      ].any(value.containsKey)) {
+        return [value];
+      }
+      for (final key in const [
+        'data', 'sources', 'items', 'results', 'list', 'source'
+      ]) {
+        if (value.containsKey(key)) {
+          final rows = _extractSourceRows(value[key]);
           if (rows.isNotEmpty) return rows;
         }
       }
