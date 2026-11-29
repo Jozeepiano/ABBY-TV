@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 
 import '../config/api_endpoints.dart';
@@ -9,15 +8,85 @@ import '../models/channel_source.dart';
 
 class ChannelRepository {
   Future<List<Channel>> loadChannels() async {
-    for (final baseUrl in ApiEndpoints.apiBases) {
-      try {
-        final channels = await _loadRemoteChannels(baseUrl);
-        if (channels.isNotEmpty) return channels;
-      } catch (_) {
-        // Try the next API node.
-      }
+    final response = await http.get(
+      Uri.parse(ApiEndpoints.africaPlaylist),
+      headers: const {'Accept': 'audio/x-mpegurl, application/vnd.apple.mpegurl, */*'},
+    ).timeout(const Duration(seconds: 35));
+
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw Exception('Africa M3U playlist HTTP ${response.statusCode}');
     }
-    return _loadLocalChannels();
+
+    final channels = _parseM3u(response.body);
+    if (channels.isEmpty) {
+      throw Exception('Playlist ya M3U haijarudisha channel zinazosomeka.');
+    }
+    return channels;
+  }
+
+  List<Channel> _parseM3u(String content) {
+    final lines = const LineSplitter().convert(content);
+    final channels = <Channel>[];
+    final seenUrls = <String>{};
+    String? pendingName;
+    String? pendingGroup;
+    String? pendingLogo;
+
+    for (final rawLine in lines) {
+      final line = rawLine.trim();
+      if (line.isEmpty) continue;
+
+      if (line.startsWith('#EXTINF:')) {
+        final comma = line.lastIndexOf(',');
+        final metadata = comma >= 0 ? line.substring(0, comma) : line;
+        final displayName = comma >= 0 ? line.substring(comma + 1).trim() : '';
+        final attributes = <String, String>{};
+        final attributePattern = RegExp(r'([\\w-]+)="([^"]*)"');
+        for (final match in attributePattern.allMatches(metadata)) {
+          attributes[match.group(1)!.toLowerCase()] = match.group(2)!;
+        }
+
+        pendingName = displayName.isNotEmpty
+            ? displayName
+            : (attributes['tvg-name'] ?? attributes['tvg-id'] ?? 'Unknown channel');
+        pendingGroup = attributes['group-title']?.trim();
+        pendingLogo = attributes['tvg-logo']?.trim();
+        continue;
+      }
+
+      if (line.startsWith('#')) continue;
+      if (pendingName == null) continue;
+
+      final uri = Uri.tryParse(line);
+      if (uri == null || !uri.hasScheme ||
+          (uri.scheme != 'http' && uri.scheme != 'https')) {
+        pendingName = null;
+        pendingGroup = null;
+        pendingLogo = null;
+        continue;
+      }
+
+      if (seenUrls.add(line)) {
+        channels.add(Channel(
+          id: line,
+          name: pendingName!,
+          category: (pendingGroup == null || pendingGroup!.isEmpty)
+              ? 'Other'
+              : pendingGroup!,
+          logoUrl: pendingLogo == null || pendingLogo!.isEmpty
+              ? null
+              : pendingLogo,
+          streamUrl: line,
+          isVerified: false,
+        ));
+      }
+
+      pendingName = null;
+      pendingGroup = null;
+      pendingLogo = null;
+    }
+
+    return channels;
   }
 
   Future<List<ChannelSource>> loadChannelSources(String channelId) async {
@@ -119,30 +188,6 @@ class ChannelRepository {
     throw Exception('Streamfree haikuweza kupata playback source: $lastError');
   }
 
-  Future<Map<String, dynamic>> loadStreamfreeConfig() async {
-    Object? lastError;
-    for (final baseUrl in ApiEndpoints.apiBases) {
-      try {
-        final uri = Uri.parse(
-          '${_cleanBase(baseUrl)}${ApiEndpoints.streamfreeConfig}',
-        );
-        final response = await http.get(uri, headers: const {
-          'Accept': 'application/json',
-        }).timeout(const Duration(seconds: 15));
-        if (response.statusCode < 200 || response.statusCode >= 300) {
-          lastError = 'HTTP ${response.statusCode}';
-          continue;
-        }
-        final data = _unwrapObject(jsonDecode(response.body));
-        if (data != null) return data;
-        lastError = 'Muundo wa config hautambuliki';
-      } catch (error) {
-        lastError = error;
-      }
-    }
-    throw Exception('Streamfree config haipatikani: $lastError');
-  }
-
   String _cleanBase(String value) => value.replaceFirst(RegExp(r'/+$'), '');
 
   Map<String, dynamic>? _unwrapObject(dynamic value) {
@@ -154,23 +199,6 @@ class ChannelRepository {
       if (nested is Map) return _unwrapObject(nested) ?? Map<String, dynamic>.from(nested);
     }
     return map;
-  }
-
-  Future<List<Channel>> _loadRemoteChannels(String apiBaseUrl) async {
-    final uri = Uri.parse(
-      '${_cleanBase(apiBaseUrl)}${ApiEndpoints.channels}',
-    ).replace(queryParameters: const {'platform': 'android_tv'});
-    final response = await http.get(uri, headers: const {
-      'Accept': 'application/json',
-    }).timeout(const Duration(seconds: 15));
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw Exception('Channel catalogue HTTP ${response.statusCode}');
-    }
-    return _extractRows(jsonDecode(response.body))
-        .whereType<Map>()
-        .map((row) => Channel.fromJson(Map<String, dynamic>.from(row)))
-        .where((channel) => channel.id.isNotEmpty && channel.name != 'Unknown channel')
-        .toList(growable: false);
   }
 
   List<dynamic> _extractRows(dynamic value) {
@@ -201,13 +229,5 @@ class ChannelRepository {
       }
     }
     return const [];
-  }
-
-  Future<List<Channel>> _loadLocalChannels() async {
-    final raw = await rootBundle.loadString('assets/channels.json');
-    final decoded = jsonDecode(raw) as List<dynamic>;
-    return decoded
-        .map((item) => Channel.fromJson(item as Map<String, dynamic>))
-        .toList(growable: false);
   }
 }
