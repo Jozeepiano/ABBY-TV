@@ -16,13 +16,27 @@ class Channel {
   final bool isVerified;
 
   factory Channel.fromJson(Map<String, dynamic> json) {
+    final categoryValue = json['category'];
+    final categoryName = categoryValue is Map
+        ? (categoryValue['name'] ?? categoryValue['title'])?.toString()
+        : categoryValue?.toString();
+
     return Channel(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      category: (json['category'] as String?) ?? 'Other',
-      logoUrl: json['logoUrl'] as String?,
-      streamUrl: json['streamUrl'] as String?,
-      isVerified: (json['isVerified'] as bool?) ?? false,
+      id: (json['id'] ?? json['channel_id'] ?? json['uuid'] ?? '').toString(),
+      name: (json['name'] ?? json['title'] ?? json['channel_name'] ?? 'Unknown channel').toString(),
+      category: (categoryName ??
+              json['category_name'] ??
+              json['category_title'] ??
+              'Other')
+          .toString(),
+      logoUrl: (json['logoUrl'] ??
+              json['logo_url'] ??
+              json['logo'] ??
+              json['thumbnail_url'])
+          ?.toString(),
+      // Stream URLs are intentionally not taken from an unverified catalogue response.
+      streamUrl: json['streamUrl']?.toString(),
+      isVerified: json['isVerified'] == true || json['is_verified'] == true,
     );
   }
 }
