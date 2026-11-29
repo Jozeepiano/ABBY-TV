@@ -8,20 +8,62 @@ import '../models/channel_source.dart';
 
 class ChannelRepository {
   Future<List<Channel>> loadChannels() async {
-    final response = await http.get(
-      Uri.parse(ApiEndpoints.africaPlaylist),
-      headers: const {'Accept': 'audio/x-mpegurl, application/vnd.apple.mpegurl, */*'},
-    ).timeout(const Duration(seconds: 35));
-
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw Exception('Africa M3U playlist HTTP ${response.statusCode}');
+    final playlists = <String>[
+      ApiEndpoints.africaPlaylist,
+      ApiEndpoints.lgUsPlaylist,
+    ];
+    final allChannels = <Channel>[];
+    for (final playlistUrl in playlists) {
+      try {
+        final response = await http.get(
+          Uri.parse(playlistUrl),
+          headers: const {'Accept': 'audio/x-mpegurl, application/vnd.apple.mpegurl, */*'},
+        ).timeout(const Duration(seconds: 35));
+        if (response.statusCode < 200 || response.statusCode >= 300) continue;
+        allChannels.addAll(_parseM3u(response.body));
+      } catch (_) {
+        // Keep other playlist sources available if one provider is unreachable.
+      }
     }
-
-    final channels = _parseM3u(response.body);
-    if (channels.isEmpty) {
-      throw Exception('Playlist ya M3U haijarudisha channel zinazosomeka.');
+    if (allChannels.isEmpty) {
+      throw Exception('Hakuna playlist iliyoweza kupakiwa.');
     }
-    return channels;
+    return _filterReachableChannels(allChannels);
+  }
+
+  Future<List<Channel>> _filterReachableChannels(List<Channel> channels) async {
+    final playable = <Channel>[];
+    const batchSize = 8;
+    for (var start = 0; start < channels.length; start += batchSize) {
+      final batch = channels.skip(start).take(batchSize);
+      final checks = await Future.wait(batch.map(_isReachable));
+      for (var i = 0; i < checks.length; i++) {
+        if (checks[i]) playable.add(batch.elementAt(i));
+      }
+    }
+    return playable;
+  }
+
+  Future<bool> _isReachable(Channel channel) async {
+    final rawUrl = channel.streamUrl;
+    if (rawUrl == null || rawUrl.isEmpty) return false;
+    final client = http.Client();
+    try {
+      final request = http.Request('GET', Uri.parse(rawUrl))
+        ..headers.addAll(const {
+          'Range': 'bytes=0-1023',
+          'Accept': '*/*',
+          'User-Agent': 'ABBY-TV/1.0',
+        });
+      final response = await client.send(request).timeout(const Duration(seconds: 8));
+      final accepted = response.statusCode == 200 || response.statusCode == 206;
+      await response.stream.listen((_) {}).cancel();
+      return accepted;
+    } catch (_) {
+      return false;
+    } finally {
+      client.close();
+    }
   }
 
   List<Channel> _parseM3u(String content) {
