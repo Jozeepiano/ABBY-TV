@@ -89,7 +89,7 @@ class ChannelRepository {
   List<dynamic> _extractRows(dynamic value) {
     if (value is List) return value;
     if (value is Map) {
-      for (final key in const ['data', 'channels', 'items', 'results', 'list']) {
+      for (final key in const ['data', 'channels', 'streams', 'items', 'results', 'list']) {
         if (value.containsKey(key)) {
           final rows = _extractRows(value[key]);
           if (rows.isNotEmpty) return rows;
