@@ -441,7 +441,7 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
         physics: const NeverScrollableScrollPhysics(),
         itemCount: channels.length,
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: columns, crossAxisSpacing: 13, mainAxisSpacing: 13, childAspectRatio: 1.24,
+          crossAxisCount: columns, crossAxisSpacing: 13, mainAxisSpacing: 13, childAspectRatio: 1.12,
         ),
         itemBuilder: (context, index) {
           final channel = channels[index];
@@ -469,6 +469,20 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
                 const Spacer(),
                 Text(channel.name, maxLines: 2, overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, height: 1.25)),
+                if (channel.nowPlaying != null && channel.nowPlaying!.isNotEmpty) ...[
+                  const SizedBox(height: 5),
+                  Row(children: [
+                    const Icon(Icons.graphic_eq_rounded, size: 11, color: Color(0xFF56E0C0)),
+                    const SizedBox(width: 4),
+                    Expanded(child: Text(channel.nowPlaying!, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Color(0xFF56E0C0), fontSize: 9, fontWeight: FontWeight.w700))),
+                  ]),
+                ],
+                if (channel.nextPlaying != null && channel.nextPlaying!.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text('NEXT  ${channel.nextPlaying!}', maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Color(0xFF8290A6), fontSize: 8.5)),
+                ],
                 const SizedBox(height: 6),
                 Row(children: [
                   Container(width: 6, height: 6, decoration: const BoxDecoration(color: Color(0xFF56E0C0), shape: BoxShape.circle)),
