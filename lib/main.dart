@@ -80,7 +80,9 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
                             _hero(wide),
                             const SizedBox(height: 28),
                             _sectionTitle(filtered.length),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: 16),
+                            _searchSection(),
+                            const SizedBox(height: 14),
                             _categoryFilters(categories),
                             const SizedBox(height: 14),
                             if (snapshot.connectionState == ConnectionState.waiting)
@@ -228,6 +230,47 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
         style: FilledButton.styleFrom(backgroundColor: const Color(0xFF18B6A4), foregroundColor: const Color(0xFF06131B)),
       ),
     ]),
+  );
+
+  Widget _searchSection() => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const Text('Tafuta channel',
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+      const SizedBox(height: 9),
+      TextField(
+        controller: _searchController,
+        textInputAction: TextInputAction.search,
+        onChanged: (value) => setState(() => _search = value.trim()),
+        decoration: InputDecoration(
+          hintText: 'Andika jina la channel au category...',
+          prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF42CDBB)),
+          suffixIcon: _search.isEmpty ? null : IconButton(
+            tooltip: 'Futa utafutaji',
+            onPressed: () {
+              _searchController.clear();
+              setState(() => _search = '');
+            },
+            icon: const Icon(Icons.close_rounded),
+          ),
+          filled: true,
+          fillColor: const Color(0xFF111A2A),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Color(0xFF26364D)),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Color(0xFF26364D)),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Color(0xFF18B6A4), width: 1.5),
+          ),
+        ),
+      ),
+    ],
   );
 
   Widget _sectionTitle(int count) => Row(children: [
