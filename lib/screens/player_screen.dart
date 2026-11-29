@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 
 import '../data/channel_repository.dart';
 import '../models/channel.dart';
@@ -17,6 +18,7 @@ class PlayerScreen extends StatefulWidget {
 class _PlayerScreenState extends State<PlayerScreen> {
   final ChannelRepository _repository = ChannelRepository();
   VideoPlayerController? _controller;
+  WebViewController? _webController;
   List<ChannelSource> _sources = const [];
   String? _error;
   bool _loading = true;
@@ -38,7 +40,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       });
       if (sources.isEmpty) {
         setState(() => _error =
-            'Server haijarudisha channel source inayoweza kuchezwa. Hakiki API access na ruhusa za channel hii.');
+            'Server haijarudisha channel source. Hakiki API access na ruhusa za channel hii.');
         return;
       }
       await _playSource(0);
@@ -52,19 +54,26 @@ class _PlayerScreenState extends State<PlayerScreen> {
     }
   }
 
+  String? _makeAbsolute(String? value, String? base) {
+    final raw = value?.trim();
+    if (raw == null || raw.isEmpty) return null;
+    final uri = Uri.tryParse(raw);
+    if (uri == null) return null;
+    if (uri.hasScheme) return uri.toString();
+    final baseUri = base == null ? null : Uri.tryParse(base);
+    if (baseUri == null || !baseUri.hasScheme) return null;
+    return baseUri.resolveUri(uri).toString();
+  }
+
   Future<void> _playSource(int index) async {
     if (index < 0 || index >= _sources.length) return;
     final source = _sources[index];
-    final url = source.directUrl;
-    if (url == null) {
-      setState(() => _error = source.hasEmbeddedPlayer
-          ? 'Channel hii imerudisha embedded/player URL. Inahitaji player inayounga mkono embed; si direct video URL.'
-          : 'Source hii haina direct playback URL.');
-      return;
-    }
+    final directUrl = _makeAbsolute(source.directUrl, source.baseUrl);
+    final embedUrl = _makeAbsolute(source.embedUrl ?? source.playerUrl, source.baseUrl);
 
     final oldController = _controller;
     _controller = null;
+    _webController = null;
     await oldController?.dispose();
     if (!mounted) return;
 
@@ -75,20 +84,52 @@ class _PlayerScreenState extends State<PlayerScreen> {
     });
 
     try {
-      final controller = VideoPlayerController.networkUrl(
-        Uri.parse(url),
-        httpHeaders: source.headers,
-      );
-      _controller = controller;
-      await controller.initialize();
-      await controller.setLooping(false);
-      await controller.play();
+      if (directUrl != null) {
+        final controller = VideoPlayerController.networkUrl(
+          Uri.parse(directUrl),
+          httpHeaders: source.headers,
+        );
+        _controller = controller;
+        await controller.initialize();
+        await controller.setLooping(false);
+        await controller.play();
+      } else if (embedUrl != null) {
+        final webController = WebViewController();
+        await webController.setJavaScriptMode(JavaScriptMode.unrestricted);
+        await webController.setNavigationDelegate(
+          NavigationDelegate(
+            onPageStarted: (_) {
+              if (mounted) setState(() => _loading = true);
+            },
+            onPageFinished: (_) {
+              if (mounted) setState(() => _loading = false);
+            },
+            onWebResourceError: (error) {
+              if (mounted && error.isForMainFrame == true) {
+                setState(() {
+                  _loading = false;
+                  _error = 'Embedded player imeshindwa kufunguka: ${error.description}';
+                });
+              }
+            },
+          ),
+        );
+        _webController = webController;
+        await webController.loadRequest(
+          Uri.parse(embedUrl),
+          headers: source.embedHeaders.isNotEmpty
+              ? source.embedHeaders
+              : source.headers,
+        );
+      } else {
+        throw Exception('No supported playback URL in source');
+      }
       if (mounted) setState(() => _loading = false);
     } catch (_) {
       if (mounted) {
         setState(() {
           _loading = false;
-          _error = 'Source imepatikana lakini player imeshindwa kuifungua. Inaweza kuhitaji format/player tofauti au headers maalum.';
+          _error = 'Source imepatikana lakini player imeshindwa kuifungua. Hakiki format, URL na headers zinazohitajika.';
         });
       }
     }
@@ -103,6 +144,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   @override
   Widget build(BuildContext context) {
     final controller = _controller;
+    final webController = _webController;
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.channel.name),
@@ -137,36 +179,36 @@ class _PlayerScreenState extends State<PlayerScreen> {
                       : _error != null
                           ? Padding(
                               padding: const EdgeInsets.all(24),
-                              child: Text(
-                                _error!,
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(color: Colors.white),
-                              ),
+                              child: Text(_error!, textAlign: TextAlign.center,
+                                  style: const TextStyle(color: Colors.white)),
                             )
-                          : controller == null || !controller.value.isInitialized
-                              ? const Text('Source haijaanza.', style: TextStyle(color: Colors.white))
-                              : Stack(
-                                  alignment: Alignment.bottomCenter,
-                                  children: [
-                                    VideoPlayer(controller),
-                                    VideoProgressIndicator(controller, allowScrubbing: true),
-                                    Positioned(
-                                      bottom: 18,
-                                      child: IconButton.filled(
-                                        onPressed: () {
-                                          setState(() {
-                                            controller.value.isPlaying
-                                                ? controller.pause()
-                                                : controller.play();
-                                          });
-                                        },
-                                        icon: Icon(controller.value.isPlaying
-                                            ? Icons.pause
-                                            : Icons.play_arrow),
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                          : webController != null
+                              ? WebViewWidget(controller: webController)
+                              : controller != null && controller.value.isInitialized
+                                  ? Stack(
+                                      alignment: Alignment.bottomCenter,
+                                      children: [
+                                        VideoPlayer(controller),
+                                        VideoProgressIndicator(controller, allowScrubbing: true),
+                                        Positioned(
+                                          bottom: 18,
+                                          child: IconButton.filled(
+                                            onPressed: () {
+                                              setState(() {
+                                                controller.value.isPlaying
+                                                    ? controller.pause()
+                                                    : controller.play();
+                                              });
+                                            },
+                                            icon: Icon(controller.value.isPlaying
+                                                ? Icons.pause
+                                                : Icons.play_arrow),
+                                          ),
+                                        ),
+                                      ],
+                                    )
+                                  : const Text('Source haijaanza.',
+                                      style: TextStyle(color: Colors.white)),
                 ),
               ),
             ),
@@ -175,7 +217,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
             Padding(
               padding: const EdgeInsets.all(12),
               child: Text(
-                'Sources zilizopatikana: ${_sources.length} • Source ${_sourceIndex + 1}',
+                'Sources: ${_sources.length} • Source ${_sourceIndex + 1}',
                 style: const TextStyle(color: Colors.white70),
               ),
             ),
