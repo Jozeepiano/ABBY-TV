@@ -34,8 +34,11 @@ class Channel {
               json['logo'] ??
               json['thumbnail_url'])
           ?.toString(),
-      // Stream URLs are intentionally not taken from an unverified catalogue response.
-      streamUrl: json['streamUrl']?.toString(),
+      streamUrl: (json['streamUrl'] ??
+              json['stream_url'] ??
+              json['url'] ??
+              json['play_url'])
+          ?.toString(),
       isVerified: json['isVerified'] == true || json['is_verified'] == true,
     );
   }
