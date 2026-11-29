@@ -179,7 +179,7 @@ class ChannelRepository {
 
   DateTime? _parseXmltvDate(String? value) {
     if (value == null) return null;
-    final match = RegExp(r'^(\\d{14})(?:\\s*([+-])(\\d{2})(\\d{2}))?')
+    final match = RegExp(r'^(\d{14})(?:\s*([+-])(\d{2})(\d{2}))?')
         .firstMatch(value.trim());
     if (match == null) return null;
     final stamp = match.group(1)!;
