@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:xml/xml.dart';
 
 import '../config/api_endpoints.dart';
 import '../models/channel.dart';
@@ -28,7 +29,9 @@ class ChannelRepository {
     if (allChannels.isEmpty) {
       throw Exception('Hakuna playlist iliyoweza kupakiwa.');
     }
-    return _filterReachableChannels(allChannels);
+    final reachable = await _filterReachableChannels(allChannels);
+    final guide = await _loadEpg();
+    return _attachEpg(reachable, guide);
   }
 
   Future<List<Channel>> _filterReachableChannels(List<Channel> channels) async {
@@ -73,6 +76,7 @@ class ChannelRepository {
     String? pendingName;
     String? pendingGroup;
     String? pendingLogo;
+    String? pendingTvgId;
 
     for (final rawLine in lines) {
       final line = rawLine.trim();
@@ -93,6 +97,7 @@ class ChannelRepository {
             : (attributes['tvg-name'] ?? attributes['tvg-id'] ?? 'Unknown channel');
         pendingGroup = attributes['group-title']?.trim();
         pendingLogo = attributes['tvg-logo']?.trim();
+        pendingTvgId = attributes['tvg-id']?.trim();
         continue;
       }
 
@@ -105,6 +110,7 @@ class ChannelRepository {
         pendingName = null;
         pendingGroup = null;
         pendingLogo = null;
+        pendingTvgId = null;
         continue;
       }
 
@@ -119,6 +125,7 @@ class ChannelRepository {
               ? null
               : pendingLogo,
           streamUrl: line,
+          tvgId: pendingTvgId == null || pendingTvgId!.isEmpty ? null : pendingTvgId,
           isVerified: false,
         ));
       }
@@ -126,9 +133,112 @@ class ChannelRepository {
       pendingName = null;
       pendingGroup = null;
       pendingLogo = null;
+      pendingTvgId = null;
     }
 
     return channels;
+  }
+
+
+  Future<Map<String, List<_EpgProgramme>>> _loadEpg() async {
+    try {
+      final response = await http.get(
+        Uri.parse(ApiEndpoints.lgUsEpg),
+        headers: const {'Accept': 'application/xml, text/xml, */*'},
+      ).timeout(const Duration(seconds: 35));
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        return const {};
+      }
+
+      final document = XmlDocument.parse(response.body);
+      final programmes = <String, List<_EpgProgramme>>{};
+      for (final node in document.descendants.whereType<XmlElement>()) {
+        if (node.name.local != 'programme') continue;
+        final channelId = node.getAttribute('channel')?.trim();
+        final start = _parseXmltvDate(node.getAttribute('start'));
+        final stop = _parseXmltvDate(node.getAttribute('stop'));
+        final title = node.findElements('title').firstOrNull?.innerText.trim();
+        if (channelId == null || channelId.isEmpty ||
+            start == null || stop == null || title == null || title.isEmpty) {
+          continue;
+        }
+        programmes.putIfAbsent(channelId, () => <_EpgProgramme>[]).add(
+          _EpgProgramme(start: start, stop: stop, title: title),
+        );
+      }
+      for (final items in programmes.values) {
+        items.sort((a, b) => a.start.compareTo(b.start));
+      }
+      return programmes;
+    } catch (_) {
+      // EPG is optional: channels remain available when the guide is offline.
+      return const {};
+    }
+  }
+
+  DateTime? _parseXmltvDate(String? value) {
+    if (value == null) return null;
+    final match = RegExp(r'^(\\d{14})(?:\\s*([+-])(\\d{2})(\\d{2}))?')
+        .firstMatch(value.trim());
+    if (match == null) return null;
+    final stamp = match.group(1)!;
+    try {
+      var result = DateTime.utc(
+        int.parse(stamp.substring(0, 4)),
+        int.parse(stamp.substring(4, 6)),
+        int.parse(stamp.substring(6, 8)),
+        int.parse(stamp.substring(8, 10)),
+        int.parse(stamp.substring(10, 12)),
+        int.parse(stamp.substring(12, 14)),
+      );
+      final sign = match.group(2);
+      if (sign != null) {
+        final offset = Duration(
+          hours: int.parse(match.group(3)!),
+          minutes: int.parse(match.group(4)!),
+        );
+        result = sign == '+' ? result.subtract(offset) : result.add(offset);
+      }
+      return result;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  List<Channel> _attachEpg(
+    List<Channel> channels,
+    Map<String, List<_EpgProgramme>> guide,
+  ) {
+    if (guide.isEmpty) return channels;
+    final now = DateTime.now().toUtc();
+    return channels.map((channel) {
+      final id = channel.tvgId;
+      if (id == null || id.isEmpty) return channel;
+      final schedule = guide[id];
+      if (schedule == null || schedule.isEmpty) return channel;
+      _EpgProgramme? current;
+      _EpgProgramme? next;
+      for (final programme in schedule) {
+        if (!now.isBefore(programme.start) && now.isBefore(programme.stop)) {
+          current = programme;
+        } else if (programme.start.isAfter(now)) {
+          next = programme;
+          break;
+        }
+      }
+      if (current == null && next == null) return channel;
+      return Channel(
+        id: channel.id,
+        name: channel.name,
+        category: channel.category,
+        logoUrl: channel.logoUrl,
+        streamUrl: channel.streamUrl,
+        tvgId: channel.tvgId,
+        nowPlaying: current?.title,
+        nextPlaying: next?.title,
+        isVerified: channel.isVerified,
+      );
+    }).toList(growable: false);
   }
 
   Future<List<ChannelSource>> loadChannelSources(String channelId) async {
@@ -272,4 +382,16 @@ class ChannelRepository {
     }
     return const [];
   }
+}
+
+class _EpgProgramme {
+  const _EpgProgramme({
+    required this.start,
+    required this.stop,
+    required this.title,
+  });
+
+  final DateTime start;
+  final DateTime stop;
+  final String title;
 }
