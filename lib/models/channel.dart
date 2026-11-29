@@ -5,6 +5,9 @@ class Channel {
     required this.category,
     this.logoUrl,
     this.streamUrl,
+    this.tvgId,
+    this.nowPlaying,
+    this.nextPlaying,
     this.isVerified = false,
   });
 
@@ -13,6 +16,9 @@ class Channel {
   final String category;
   final String? logoUrl;
   final String? streamUrl;
+  final String? tvgId;
+  final String? nowPlaying;
+  final String? nextPlaying;
   final bool isVerified;
 
   factory Channel.fromJson(Map<String, dynamic> json) {
@@ -39,6 +45,9 @@ class Channel {
               json['url'] ??
               json['play_url'])
           ?.toString(),
+      tvgId: (json['tvgId'] ?? json['tvg_id'])?.toString(),
+      nowPlaying: json['nowPlaying']?.toString(),
+      nextPlaying: json['nextPlaying']?.toString(),
       isVerified: json['isVerified'] == true || json['is_verified'] == true,
     );
   }
