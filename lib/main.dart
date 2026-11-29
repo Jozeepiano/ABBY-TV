@@ -379,7 +379,7 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
     const SizedBox(width: 9),
     Text('$count', style: const TextStyle(color: Color(0xFF42CDBB), fontWeight: FontWeight.w800)),
     const Spacer(),
-    const Text('SOURCES PENDING', style: TextStyle(color: Color(0xFFE2B45B), fontSize: 10, letterSpacing: 1.1, fontWeight: FontWeight.w700)),
+    const Text('AFRICA M3U', style: TextStyle(color: Color(0xFFE2B45B), fontSize: 10, letterSpacing: 1.1, fontWeight: FontWeight.w700)),
   ]);
 
   Widget _categoryFilters(List<String> categories) => SingleChildScrollView(
@@ -422,7 +422,7 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
             const SizedBox(height: 4),
             Text(channel.category, style: const TextStyle(color: Color(0xFF91A0B4), fontSize: 12)),
             const SizedBox(height: 8),
-            const Text('Source pending', style: TextStyle(color: Color(0xFFE2B45B), fontSize: 10, fontWeight: FontWeight.w700)),
+            const Text('M3U STREAM', style: TextStyle(color: Color(0xFFE2B45B), fontSize: 10, fontWeight: FontWeight.w700)),
           ]),
         ),
       ),
