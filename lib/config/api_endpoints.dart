@@ -4,9 +4,10 @@
 class ApiEndpoints {
   ApiEndpoints._();
 
-  // Public Africa-wide M3U playlist used as the main channel catalogue.
+  // Public playlist and programme guide sources.
   static const String africaPlaylist = 'https://iptv-org.github.io/iptv/regions/afr.m3u';
   static const String lgUsPlaylist = 'https://raw.githubusercontent.com/BuddyChewChew/lg-playlist-generator/refs/heads/main/lg_channels_us.m3u';
+  static const String lgUsEpg = 'https://raw.githubusercontent.com/BuddyChewChew/lg-playlist-generator/main/lg_channels_us.xml';
 
   // Primary API nodes.
   static const String api3 = 'https://api3.aoneroom.com';
