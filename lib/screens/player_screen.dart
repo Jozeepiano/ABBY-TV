@@ -32,7 +32,15 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   Future<void> _loadSourcesAndPlay() async {
     try {
-      final sources = await _repository.loadChannelSources(widget.channel.id);
+      var sources = await _repository.loadChannelSources(widget.channel.id);
+      if (sources.isEmpty && (widget.channel.streamUrl?.trim().isNotEmpty ?? false)) {
+        sources = [
+          ChannelSource(
+            streamUrl: widget.channel.streamUrl,
+            headers: const {},
+          ),
+        ];
+      }
       if (!mounted) return;
       setState(() {
         _sources = sources;
