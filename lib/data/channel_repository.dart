@@ -29,8 +29,9 @@ class ChannelRepository {
     if (allChannels.isEmpty) {
       throw Exception('Hakuna playlist iliyoweza kupakiwa.');
     }
+    final guideFuture = _loadEpg();
     final reachable = await _filterReachableChannels(allChannels);
-    final guide = await _loadEpg();
+    final guide = await guideFuture;
     return _attachEpg(reachable, guide);
   }
 
