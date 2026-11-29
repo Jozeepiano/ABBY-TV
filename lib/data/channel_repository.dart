@@ -6,25 +6,28 @@ import 'package:http/http.dart' as http;
 import '../models/channel.dart';
 
 class ChannelRepository {
-  static const String _apiBaseUrl = String.fromEnvironment(
-    'ABBY_API_BASE_URL',
-    defaultValue: '',
-  );
+  static const List<String> _apiBaseUrls = [
+    String.fromEnvironment(
+      'ABBY_API_BASE_URL',
+      defaultValue: 'https://api3.aoneroom.com',
+    ),
+    'https://api6.aoneroom.com',
+  ];
 
   Future<List<Channel>> loadChannels() async {
-    if (_apiBaseUrl.trim().isNotEmpty) {
+    for (final baseUrl in _apiBaseUrls) {
       try {
-        final remoteChannels = await _loadRemoteChannels();
+        final remoteChannels = await _loadRemoteChannels(baseUrl);
         if (remoteChannels.isNotEmpty) return remoteChannels;
       } catch (_) {
-        // Keep the app usable when the catalogue API is temporarily unavailable.
+        // Try the next configured API host, then use the bundled catalogue.
       }
     }
     return _loadLocalChannels();
   }
 
-  Future<List<Channel>> _loadRemoteChannels() async {
-    final base = _apiBaseUrl.replaceFirst(RegExp(r'/+$'), '');
+  Future<List<Channel>> _loadRemoteChannels(String apiBaseUrl) async {
+    final base = apiBaseUrl.replaceFirst(RegExp(r'/+$'), '');
     final uri = Uri.parse('$base/v1/otv/channels').replace(
       queryParameters: const {'platform': 'android_tv'},
     );
