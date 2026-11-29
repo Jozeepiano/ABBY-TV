@@ -25,9 +25,10 @@ class ChannelRepository {
     for (final baseUrl in ApiEndpoints.apiBases) {
       try {
         final base = baseUrl.replaceFirst(RegExp(r'/+$'), '');
+        // Orizon's ApiService requires platform=android_tv for source lookup.
         final uri = Uri.parse(
           '$base${ApiEndpoints.channelSources(Uri.encodeComponent(channelId))}',
-        );
+        ).replace(queryParameters: const {'platform': 'android_tv'});
         final response = await http
             .get(uri, headers: const {'Accept': 'application/json'})
             .timeout(const Duration(seconds: 15));
