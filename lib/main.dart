@@ -42,6 +42,13 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
   int _selectedTab = 0;
   String _search = '';
   String _selectedCategory = 'All';
+  late final Future<List<Channel>> _channelsFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _channelsFuture = _repository.loadChannels();
+  }
 
   @override
   void dispose() {
@@ -59,7 +66,7 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
             if (wide) _sideNavigation(),
             Expanded(
               child: FutureBuilder<List<Channel>>(
-                future: _repository.loadChannels(),
+                future: _channelsFuture,
                 builder: (context, snapshot) {
                   final channels = snapshot.data ?? const <Channel>[];
                   final categories = ['All', ...channels.map((c) => c.category).toSet().toList()..sort()];
