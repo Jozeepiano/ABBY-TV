@@ -98,9 +98,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         await webController.setJavaScriptMode(JavaScriptMode.unrestricted);
         await webController.setNavigationDelegate(
           NavigationDelegate(
-            onPageStarted: (_) {
-              if (mounted) setState(() => _loading = true);
-            },
+            onPageStarted: (_) {},
             onPageFinished: (_) {
               if (mounted) setState(() => _loading = false);
             },
@@ -115,12 +113,24 @@ class _PlayerScreenState extends State<PlayerScreen> {
           ),
         );
         _webController = webController;
-        await webController.loadRequest(
-          Uri.parse(embedUrl),
-          headers: source.embedHeaders.isNotEmpty
-              ? source.embedHeaders
-              : source.headers,
-        );
+        if (mounted) setState(() {});
+        WidgetsBinding.instance.addPostFrameCallback((_) async {
+          try {
+            await webController.loadRequest(
+              Uri.parse(embedUrl),
+              headers: source.embedHeaders.isNotEmpty
+                  ? source.embedHeaders
+                  : source.headers,
+            );
+          } catch (_) {
+            if (mounted) {
+              setState(() {
+                _loading = false;
+                _error = 'Imeshindikana kuanzisha embedded player.';
+              });
+            }
+          }
+        });
       } else {
         throw Exception('No supported playback URL in source');
       }
@@ -174,17 +184,23 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 child: Container(
                   color: Colors.black,
                   alignment: Alignment.center,
-                  child: _loading
-                      ? const CircularProgressIndicator()
-                      : _error != null
+                  child: _error != null
                           ? Padding(
                               padding: const EdgeInsets.all(24),
                               child: Text(_error!, textAlign: TextAlign.center,
                                   style: const TextStyle(color: Colors.white)),
                             )
                           : webController != null
-                              ? WebViewWidget(controller: webController)
-                              : controller != null && controller.value.isInitialized
+                              ? Stack(
+                                  children: [
+                                    WebViewWidget(controller: webController),
+                                    if (_loading)
+                                      const Center(child: CircularProgressIndicator()),
+                                  ],
+                                )
+                              : _loading
+                                  ? const CircularProgressIndicator()
+                                  : controller != null && controller.value.isInitialized
                                   ? Stack(
                                       alignment: Alignment.bottomCenter,
                                       children: [
