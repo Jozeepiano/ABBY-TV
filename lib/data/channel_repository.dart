@@ -3,24 +3,17 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 
+import '../config/api_endpoints.dart';
 import '../models/channel.dart';
 
 class ChannelRepository {
-  static const List<String> _apiBaseUrls = [
-    String.fromEnvironment(
-      'ABBY_API_BASE_URL',
-      defaultValue: 'https://api3.aoneroom.com',
-    ),
-    'https://api6.aoneroom.com',
-  ];
-
   Future<List<Channel>> loadChannels() async {
-    for (final baseUrl in _apiBaseUrls) {
+    for (final baseUrl in ApiEndpoints.apiBases) {
       try {
         final remoteChannels = await _loadRemoteChannels(baseUrl);
         if (remoteChannels.isNotEmpty) return remoteChannels;
       } catch (_) {
-        // Try the next configured API host, then use the bundled catalogue.
+        // Try the secondary API node, then the bundled catalogue.
       }
     }
     return _loadLocalChannels();
@@ -28,7 +21,7 @@ class ChannelRepository {
 
   Future<List<Channel>> _loadRemoteChannels(String apiBaseUrl) async {
     final base = apiBaseUrl.replaceFirst(RegExp(r'/+$'), '');
-    final uri = Uri.parse('$base/v1/otv/channels').replace(
+    final uri = Uri.parse('$base${ApiEndpoints.channels}').replace(
       queryParameters: const {'platform': 'android_tv'},
     );
 
@@ -45,7 +38,8 @@ class ChannelRepository {
     return rows
         .whereType<Map>()
         .map((row) => Channel.fromJson(Map<String, dynamic>.from(row)))
-        .where((channel) => channel.id.isNotEmpty && channel.name != 'Unknown channel')
+        .where((channel) =>
+            channel.id.isNotEmpty && channel.name != 'Unknown channel')
         .toList(growable: false);
   }
 
