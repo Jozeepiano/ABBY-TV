@@ -41,7 +41,7 @@ class ChannelRepository {
         final metadata = comma >= 0 ? line.substring(0, comma) : line;
         final displayName = comma >= 0 ? line.substring(comma + 1).trim() : '';
         final attributes = <String, String>{};
-        final attributePattern = RegExp(r'([\\w-]+)="([^"]*)"');
+        final attributePattern = RegExp(r'([\w-]+)="([^"]*)"');
         for (final match in attributePattern.allMatches(metadata)) {
           attributes[match.group(1)!.toLowerCase()] = match.group(2)!;
         }
