@@ -157,7 +157,8 @@ class ChannelRepository {
         final channelId = node.getAttribute('channel')?.trim();
         final start = _parseXmltvDate(node.getAttribute('start'));
         final stop = _parseXmltvDate(node.getAttribute('stop'));
-        final title = node.findElements('title').firstOrNull?.innerText.trim();
+        final titleElements = node.findElements('title');
+        final title = titleElements.isEmpty ? null : titleElements.first.innerText.trim();
         if (channelId == null || channelId.isEmpty ||
             start == null || stop == null || title == null || title.isEmpty) {
           continue;
