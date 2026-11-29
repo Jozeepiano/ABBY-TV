@@ -7,9 +7,21 @@ import '../models/channel.dart';
 import '../models/channel_source.dart';
 
 class PlayerScreen extends StatefulWidget {
-  const PlayerScreen({super.key, required this.channel});
+  const PlayerScreen({
+    super.key,
+    required this.channel,
+    this.streamfreeCategory,
+    this.streamfreeKey,
+    this.matchTimestamp,
+    this.otvToken,
+  });
 
   final Channel channel;
+  final String? streamfreeCategory;
+  final String? streamfreeKey;
+  final String? matchTimestamp;
+  final String? otvToken;
+  bool get isStreamfree => streamfreeKey != null && streamfreeCategory != null;
 
   @override
   State<PlayerScreen> createState() => _PlayerScreenState();
@@ -32,7 +44,17 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   Future<void> _loadSourcesAndPlay() async {
     try {
-      var sources = await _repository.loadChannelSources(widget.channel.id);
+      var sources = widget.isStreamfree
+          ? <ChannelSource>[
+              await _repository.resolveStreamfreePlay(
+                category: widget.streamfreeCategory!,
+                key: widget.streamfreeKey!,
+                quality: '1080p',
+                matchTimestamp: widget.matchTimestamp,
+                otvToken: widget.otvToken,
+              ),
+            ]
+          : await _repository.loadChannelSources(widget.channel.id);
       if (sources.isEmpty && (widget.channel.streamUrl?.trim().isNotEmpty ?? false)) {
         sources = [
           ChannelSource(
@@ -48,7 +70,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       });
       if (sources.isEmpty) {
         setState(() => _error =
-            'Server haijarudisha channel source. Hakiki API access na ruhusa za channel hii.');
+            widget.isStreamfree ? 'Streamfree haijarudisha playable source kwa mechi hii. Hakiki token, match timestamp na ruhusa ya stream.' : 'Server haijarudisha channel source. Hakiki API access na ruhusa za channel hii.');
         return;
       }
       await _playSource(0);
