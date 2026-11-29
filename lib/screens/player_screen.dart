@@ -54,7 +54,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 otvToken: widget.otvToken,
               ),
             ]
-          : await _repository.loadChannelSources(widget.channel.id);
+          : (widget.channel.streamUrl?.trim().isNotEmpty ?? false)
+              ? <ChannelSource>[
+                  ChannelSource(streamUrl: widget.channel.streamUrl),
+                ]
+              : await _repository.loadChannelSources(widget.channel.id);
       if (sources.isEmpty && (widget.channel.streamUrl?.trim().isNotEmpty ?? false)) {
         sources = [
           ChannelSource(
