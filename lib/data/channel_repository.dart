@@ -37,7 +37,9 @@ class ChannelRepository {
 
   Future<List<Channel>> _filterReachableChannels(List<Channel> channels) async {
     final playable = <Channel>[];
-    const batchSize = 8;
+    // Probe multiple streams concurrently so the full guide does not load
+    // eight channels at a time across hundreds of sequential batches.
+    const batchSize = 32;
     for (var start = 0; start < channels.length; start += batchSize) {
       final batch = channels.skip(start).take(batchSize);
       final checks = await Future.wait(batch.map(_isReachable));
@@ -59,7 +61,7 @@ class ChannelRepository {
           'Accept': '*/*',
           'User-Agent': 'ABBY-TV/1.0',
         });
-      final response = await client.send(request).timeout(const Duration(seconds: 8));
+      final response = await client.send(request).timeout(const Duration(seconds: 5));
       final accepted = response.statusCode == 200 || response.statusCode == 206;
       await response.stream.listen((_) {}).cancel();
       return accepted;
