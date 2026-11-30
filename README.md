@@ -7,7 +7,9 @@ ABBY TV is a Flutter application project for Android phones, Android TV and TV B
 ## Current foundation
 - Flutter / Material 3 dark interface.
 - TV-friendly navigation and mobile navigation.
-- Live TV landing screen and channel-guide placeholder.
+- Live channel catalogue from the Africa M3U and LG Channels USA playlist.
+- LG Channels XMLTV guide matched to playlist `tvg-id` values, with current and next programme labels.
+- Stream endpoint reachability checks before channels are displayed.
 - No subscription, payment or paywall code.
 
 ## Android application ID
@@ -21,7 +23,7 @@ ABBY TV is a Flutter application project for Android phones, Android TV and TV B
 5. Download the `abby-tv-release` artifact when the build succeeds.
 
 ## Channel sources
-The channel guide is intentionally empty until channel names, logos and authorized playable stream URLs have been verified. A channel label alone does not prove that a working or licensed stream is available.
+The app checks stream endpoint reachability, but an HTTP response does not guarantee successful playback. Some LG Channels streams are US-region restricted and may not play in Tanzania. Use only streams you are authorized to access.
 
 ## Development
 Install Flutter stable, then run:
