@@ -1,9 +1,8 @@
 name: Build ABBY TV APK
 
 on:
+  # Deliberately manual only: code pushes must never trigger an APK build.
   workflow_dispatch:
-  push:
-    branches: [main]
 
 jobs:
   build:
@@ -35,9 +34,14 @@ jobs:
           ns = "{http://schemas.android.com/apk/res/android}"
           tree = ET.parse(path)
           root = tree.getroot()
-          root.insert(0, ET.Element("uses-permission", {ns + "name": "android.permission.INTERNET"}))
-          root.insert(1, ET.Element("uses-feature", {ns + "name": "android.software.leanback", ns + "required": "false"}))
-          root.insert(2, ET.Element("uses-feature", {ns + "name": "android.hardware.touchscreen", ns + "required": "false"}))
+          permissions = {node.get(ns + "name") for node in root.findall("uses-permission")}
+          if "android.permission.INTERNET" not in permissions:
+              root.insert(0, ET.Element("uses-permission", {ns + "name": "android.permission.INTERNET"}))
+          features = {node.get(ns + "name") for node in root.findall("uses-feature")}
+          if "android.software.leanback" not in features:
+              root.insert(1, ET.Element("uses-feature", {ns + "name": "android.software.leanback", ns + "required": "false"}))
+          if "android.hardware.touchscreen" not in features:
+              root.insert(2, ET.Element("uses-feature", {ns + "name": "android.hardware.touchscreen", ns + "required": "false"}))
           app = root.find("application")
           if app is not None:
               app.set(ns + "label", "ABBY TV")
@@ -52,6 +56,9 @@ jobs:
 
       - name: Get packages
         run: flutter pub get
+
+      - name: Static analysis
+        run: flutter analyze
 
       - name: Build release APK
         run: flutter build apk --release
