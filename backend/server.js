@@ -1,4 +1,6 @@
 import { createServer } from "node:http";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 
 export function createApp() {
   return createServer((req, res) => {
@@ -27,7 +29,7 @@ export function createApp() {
 }
 
 const isMain = process.argv[1] &&
-  new URL(import.meta.url).pathname === new URL(`file://${process.argv[1]}`).pathname;
+  import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
 
 if (isMain) {
   const port = Number(process.env.PORT || 3000);
