@@ -1,8 +1,17 @@
 name: Build ABBY TV APK
 
 on:
-  # Deliberately manual only: code pushes must never trigger an APK build.
+  # Manual only. The default mode checks the code and does not build an APK.
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "Choose check-only first, or build an APK after checks pass"
+        required: true
+        type: choice
+        default: check
+        options:
+          - check
+          - build
 
 jobs:
   build:
@@ -61,9 +70,11 @@ jobs:
         run: flutter analyze
 
       - name: Build release APK
+        if: inputs.mode == 'build'
         run: flutter build apk --release
 
       - name: Upload APK
+        if: inputs.mode == 'build'
         uses: actions/upload-artifact@v4
         with:
           name: abby-tv-release
