@@ -16,7 +16,7 @@ ABBY TV is a Flutter application project for Android phones, Android TV and TV B
 ## Build an APK
 1. Open the **Actions** tab in this private repository.
 2. Select **Build ABBY TV APK**.
-3. Choose **Run workflow** (or push a commit to `main`).
+3. Choose **Run workflow**. Normal code pushes do not start a build.
 4. Download the `abby-tv-release` artifact when the workflow succeeds.
 
 ## Channel sources
