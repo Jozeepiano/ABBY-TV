@@ -1,0 +1,14 @@
+{
+  "name": "abby-tv-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "ABBY TV API backend",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
