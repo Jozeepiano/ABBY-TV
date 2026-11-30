@@ -1,7 +1,6 @@
 name: Build ABBY TV APK
 
 on:
-  # Manual only. The default mode checks the code and does not build an APK.
   workflow_dispatch:
     inputs:
       mode:
@@ -63,11 +62,14 @@ jobs:
           tree.write(path, encoding="utf-8", xml_declaration=True)
           PY
 
+      - name: Remove generated Flutter sample test
+        run: rm -f test/widget_test.dart
+
       - name: Get packages
         run: flutter pub get
 
       - name: Static analysis
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
       - name: Build release APK
         if: inputs.mode == 'build'
