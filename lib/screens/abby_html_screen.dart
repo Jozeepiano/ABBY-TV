@@ -1,0 +1,142 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:webview_flutter/webview_flutter.dart';
+
+import '../models/channel.dart';
+import 'player_screen.dart';
+
+class AbbyHtmlScreen extends StatefulWidget {
+  const AbbyHtmlScreen({super.key});
+
+  @override
+  State<AbbyHtmlScreen> createState() => _AbbyHtmlScreenState();
+}
+
+class _AbbyHtmlScreenState extends State<AbbyHtmlScreen> {
+  late final WebViewController _controller;
+  bool _loading = true;
+  String? _loadError;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..addJavaScriptChannel(
+        'AbbyPlayer',
+        onMessageReceived: (message) => _handlePlayerMessage(message.message),
+      )
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onPageFinished: (_) {
+            if (mounted) setState(() => _loading = false);
+          },
+          onWebResourceError: (error) {
+            if (error.isForMainFrame == true && mounted) {
+              setState(() {
+                _loading = false;
+                _loadError = error.description;
+              });
+            }
+          },
+          onNavigationRequest: (request) {
+            final uri = Uri.tryParse(request.url);
+            if (uri == null) return NavigationDecision.prevent;
+            if (uri.scheme == 'file' || uri.scheme == 'about') {
+              return NavigationDecision.navigate;
+            }
+            // Keep the application inside its bundled interface.
+            return NavigationDecision.prevent;
+          },
+        ),
+      )
+      ..loadFlutterAsset('assets/web/abby-tv.html');
+  }
+
+  Future<void> _handlePlayerMessage(String rawMessage) async {
+    Map<String, dynamic> message;
+    try {
+      message = Map<String, dynamic>.from(jsonDecode(rawMessage) as Map);
+    } catch (_) {
+      return;
+    }
+
+    if (message['action'] != 'open' || !mounted) return;
+
+    final rawUrl = message['url']?.toString().trim();
+    final uri = rawUrl == null ? null : Uri.tryParse(rawUrl);
+    if (uri == null ||
+        !uri.hasScheme ||
+        (uri.scheme != 'http' && uri.scheme != 'https')) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Playback source haijaunganishwa kwa kipengele hiki bado.'),
+        ),
+      );
+      await _controller.runJavaScript(
+        "window.abbyNativePlaybackClosed && window.abbyNativePlaybackClosed();",
+      );
+      return;
+    }
+
+    final title = (message['title'] ?? 'ABBY TV').toString();
+    final category = (message['category'] ?? 'Live TV').toString();
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PlayerScreen(
+          channel: Channel(
+            id: rawUrl,
+            name: title,
+            category: category,
+            streamUrl: rawUrl,
+          ),
+        ),
+      ),
+    );
+
+    if (mounted) {
+      await _controller.runJavaScript(
+        "window.abbyNativePlaybackClosed && window.abbyNativePlaybackClosed();",
+      );
+    }
+  }
+
+  Future<bool> _handleBack() async {
+    await _controller.runJavaScript(
+      "document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Backspace'}));",
+    );
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return WillPopScope(
+      onWillPop: _handleBack,
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        body: SafeArea(
+          child: Stack(
+            children: [
+              if (_loadError != null)
+                Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      'ABBY TV interface imeshindwa kufunguka.\n$_loadError',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.white),
+                    ),
+                  ),
+                )
+              else
+                WebViewWidget(controller: _controller),
+              if (_loading)
+                const Center(child: CircularProgressIndicator()),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
