@@ -79,7 +79,7 @@ jobs:
         run: flutter build apk --release
 
       - name: Upload APK
-        if: inputs.mode == 'build'
+        if: inputs.mode == 'build' || github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
           name: abby-tv-release
