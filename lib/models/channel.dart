@@ -1,3 +1,8 @@
+Map<String, String> _stringHeaders(dynamic value) {
+  if (value is! Map) return const {};
+  return value.map((key, item) => MapEntry(key.toString(), item.toString()));
+}
+
 class Channel {
   const Channel({
     required this.id,
@@ -5,6 +10,8 @@ class Channel {
     required this.category,
     this.logoUrl,
     this.streamUrl,
+    this.headers = const {},
+    this.streamType,
     this.tvgId,
     this.nowPlaying,
     this.nextPlaying,
@@ -16,6 +23,8 @@ class Channel {
   final String category;
   final String? logoUrl;
   final String? streamUrl;
+  final Map<String, String> headers;
+  final String? streamType;
   final String? tvgId;
   final String? nowPlaying;
   final String? nextPlaying;
@@ -45,6 +54,8 @@ class Channel {
               json['url'] ??
               json['play_url'])
           ?.toString(),
+      headers: _stringHeaders(json['headers'] ?? json['http_headers']),
+      streamType: (json['streamType'] ?? json['stream_type'] ?? json['format'] ?? json['type'])?.toString(),
       tvgId: (json['tvgId'] ?? json['tvg_id'])?.toString(),
       nowPlaying: json['nowPlaying']?.toString(),
       nextPlaying: json['nextPlaying']?.toString(),
