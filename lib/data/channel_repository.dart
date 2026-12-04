@@ -123,12 +123,12 @@ class ChannelRepository {
           name: pendingName,
           category: (pendingGroup == null || pendingGroup.isEmpty)
               ? 'Other'
-              : pendingGroup!,
-          logoUrl: pendingLogo == null || pendingLogo!.isEmpty
+              : pendingGroup,
+          logoUrl: pendingLogo == null || pendingLogo.isEmpty
               ? null
               : pendingLogo,
           streamUrl: line,
-          tvgId: pendingTvgId == null || pendingTvgId!.isEmpty ? null : pendingTvgId,
+          tvgId: pendingTvgId == null || pendingTvgId.isEmpty ? null : pendingTvgId,
           isVerified: false,
         ));
       }
