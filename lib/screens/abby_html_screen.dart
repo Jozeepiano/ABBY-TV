@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../models/channel.dart';
@@ -17,6 +18,7 @@ class _AbbyHtmlScreenState extends State<AbbyHtmlScreen> {
   late final WebViewController _controller;
   bool _loading = true;
   String? _loadError;
+  bool _sportsInjected = false;
 
   @override
   void initState() {
@@ -31,6 +33,7 @@ class _AbbyHtmlScreenState extends State<AbbyHtmlScreen> {
         NavigationDelegate(
           onPageFinished: (_) {
             if (mounted) setState(() => _loading = false);
+            _injectSportsPlaylist();
           },
           onWebResourceError: (error) {
             if (error.isForMainFrame == true && mounted) {
@@ -52,6 +55,21 @@ class _AbbyHtmlScreenState extends State<AbbyHtmlScreen> {
         ),
       )
       ..loadFlutterAsset('assets/web/abby-tv.html');
+  }
+
+  Future<void> _injectSportsPlaylist() async {
+    if (_sportsInjected) return;
+    _sportsInjected = true;
+    try {
+      final playlist = await rootBundle.loadString('assets/sports.m3u');
+      await _controller.runJavaScript(
+        'window.abbyMergeSportsPlaylist && '
+        'window.abbyMergeSportsPlaylist(${jsonEncode(playlist)});',
+      );
+    } catch (error) {
+      _sportsInjected = false;
+      debugPrint('ABBY TV sports playlist could not be loaded: $error');
+    }
   }
 
   Future<void> _handlePlayerMessage(String rawMessage) async {
