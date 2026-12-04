@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'data/channel_repository.dart';
 import 'models/channel.dart';
 import 'screens/player_screen.dart';
+import 'screens/sports_screen.dart';
 
 void main() => runApp(const AbbyTvApp());
 
@@ -231,6 +232,7 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
       _navItem(Icons.live_tv_rounded, 'Live TV', 1),
       _navItem(Icons.explore_outlined, 'Categories', 2),
       _navItem(Icons.bookmark_border_rounded, 'My Library', 3),
+      _navItem(Icons.sports_rounded, 'Sports', 4),
       const Spacer(),
       Container(
         padding: const EdgeInsets.all(15),
@@ -272,7 +274,12 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
       padding: const EdgeInsets.only(bottom: 8),
       child: InkWell(
         autofocus: index == 0,
-        onTap: () => setState(() => _selectedTab = index),
+        onTap: () {
+          setState(() => _selectedTab = index);
+          if (index == 4) {
+            Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SportsScreen()));
+          }
+        },
         borderRadius: BorderRadius.circular(12),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
@@ -500,14 +507,20 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
   );
 
   Widget _mobileNavigation() => NavigationBar(
-    selectedIndex: _selectedTab > 3 ? 3 : _selectedTab,
-    onDestinationSelected: (value) => setState(() => _selectedTab = value),
+    selectedIndex: _selectedTab > 4 ? 4 : _selectedTab,
+    onDestinationSelected: (value) {
+      setState(() => _selectedTab = value);
+      if (value == 4) {
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SportsScreen()));
+      }
+    },
     backgroundColor: const Color(0xFF111A2A),
     destinations: const [
       NavigationDestination(icon: Icon(Icons.home_rounded), label: 'Home'),
       NavigationDestination(icon: Icon(Icons.live_tv_rounded), label: 'Live TV'),
       NavigationDestination(icon: Icon(Icons.category_rounded), label: 'Browse'),
       NavigationDestination(icon: Icon(Icons.favorite_rounded), label: 'Saved'),
+      NavigationDestination(icon: Icon(Icons.sports_rounded), label: 'Sports'),
     ],
   );
 }
