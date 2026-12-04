@@ -105,6 +105,7 @@ const PL=JSON.parse(document.getElementById('playlist-data').textContent),hueOf=
 DATA.epg=PL.epg;DATA.channels=PL.ch.map((e,i)=>Channel('c'+i,e[0],e[1],e[2],101+i,hueOf(e[0]),'Live','',e[8],false,{logo:e[3],url:e[4],tvg:e[5],q:e[6],flag:e[7],hdr:e[9]}));
 const topN=(k,n)=>['All',...Object.entries(DATA.channels.reduce((m,c)=>(m[c[k]]=(m[c[k]]||0)+1,m),{})).sort((a,b)=>b[1]-a[1]).slice(0,n).map(e=>e[0])];
 DATA.countries=topN('co',14);DATA.channelCats=topN('cat',10);
+const BUNDLED_CHANNELS=DATA.channels.slice();
 /* Runtime parser for loading a playlist file/URL later (same fields as the embedded data) */
 function parseM3U(t){const o=[];let m={};for(const l of t.split(/\r?\n/)){if(l.startsWith('#EXTINF')){const a=k=>(l.match(new RegExp(k+'="([^"]*)"'))||[])[1]||'';m={tvg:a('tvg-id'),logo:a('tvg-logo'),group:a('group-title'),title:l.slice(l.lastIndexOf(',')+1).trim()}}else if(/^https?:/.test(l)){m.url=l.trim();o.push(m);m={}}}return o}
 const ALL=[...DATA.channels,...DATA.movies,...DATA.shows],byId=id=>ALL.find(x=>x.id==id);
@@ -247,7 +248,8 @@ async function applyRemoteConfig(cfg){
    }catch(error){console.warn('Remote playlist unavailable:',url,error)}
   }
  }
- DATA.channels.splice(0,DATA.channels.length,...PL.ch.map((e,i)=>Channel('c'+i,e[0],e[1],e[2],101+i,hueOf(e[0]),'Live','',e[8],false,{logo:e[3],url:e[4],tvg:e[5],q:e[6],flag:e[7],hdr:e[9]})),...REMOTE_CHANNELS);
+ const sportsChannels=DATA.channels.filter(c=>String(c.id).startsWith('sports-'));
+ DATA.channels.splice(0,DATA.channels.length,...BUNDLED_CHANNELS,...sportsChannels,...REMOTE_CHANNELS);
  DATA.countries=topN('co',40);DATA.channelCats=topN('cat',20);
  if(cfg.ui&&cfg.ui.accent){document.documentElement.style.setProperty('--pri',String(cfg.ui.accent));}
  remoteRefreshMinutes=Math.max(5,Math.min(1440,Number(cfg.refreshMinutes)||15));
