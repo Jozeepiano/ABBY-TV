@@ -53,7 +53,7 @@ h1{font-size:2.6rem;line-height:1.1}h2{font-size:1.25rem;margin:1.4rem 0 .2rem}.
 <script>
 /* ============ 1. MODELS + SAMPLE DATA (replace with API / M3U / EPG mappers later) ============ */
 const Channel=(id,title,cat,co,no,hue,now,next,tags,fail,x)=>({type:'channel',id,title,cat,co,no,hue,now,next,tags,fail,genres:[cat],...x});
-const Movie=(id,title,year,genres,rating,min,hue,tags,desc)=>({type:'movie',id,title,year,genres,rating,min,hue,tags,desc});
+const Movie=(id,title,year,genres,rating,min,hue,tags,desc,extra={})=>({type:'movie',id,title,year,genres,rating,min,hue,tags,desc,...extra});
 const Show=(id,title,year,genres,rating,hue,tags,desc,n)=>({type:'show',id,title,year,genres,rating,hue,tags,desc,seasons:Array.from({length:n},(_,s)=>({n:s+1,eps:Array.from({length:6},(_,e)=>({n:e+1,t:'Episode '+(e+1),min:42+(e*3)%9}))}))});
 const DATA={
  nav:[['home','M3 11l9-8 9 8M5 10v10h14V10',['Home','Nyumbani','Accueil']],['live','M3 5h18v12H3zM8 21h8',['Live TV','TV ya Moja kwa Moja','TV en direct']],['movies','M4 4h16v16H4zM8 4v16M16 4v16M4 12h16',['Movies','Filamu','Films']],['shows','M4 7h16v13H4zM8 3l4 4 4-4',['TV Shows','Vipindi','Séries']],['sports','M7 4h10v5a5 5 0 01-10 0zM12 14v4M8 20h8',['Sports','Michezo','Sports']],['cats','M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',['Categories','Kategoria','Catégories']],['favs','M12 20s-8-5-8-11a4.5 4.5 0 018-2.5A4.5 4.5 0 0120 9c0 6-8 11-8 11z',['Favorites','Vipendwa','Favoris']],['search','M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4',['Search','Tafuta','Recherche']],['settings','M12 9a3 3 0 100 6 3 3 0 000-6zM12 2v3M12 19v3M2 12h3M19 12h3',['Settings','Mipangilio','Paramètres']]],
@@ -96,6 +96,7 @@ const DATA={
   {k:'subs',sec:'Subtitles',label:'Default subtitles',opts:['Off','English','Kiswahili']},
   {k:'subsize',sec:'Subtitles',label:'Subtitle size',opts:['Medium','Large']}]
 };
+DATA.movies=[];DATA.continue=[];DATA.archiveLoading=true;
 /* ---- Playlist mapper: M3U entries (sports.m3u + africa.m3u) -> Channel model. Swap for a backend/API mapper later. ---- */
 const PL=JSON.parse(document.getElementById('playlist-data').textContent),hueOf=s=>[...s].reduce((a,c)=>(a*31+c.charCodeAt(0))%360,7);
 DATA.epg=PL.epg;DATA.channels=PL.ch.map((e,i)=>Channel('c'+i,e[0],e[1],e[2],101+i,hueOf(e[0]),'Live','',e[8],false,{logo:e[3],url:e[4],tvg:e[5],q:e[6],flag:e[7],hdr:e[9]}));
@@ -120,6 +121,88 @@ window.abbyMergeSportsPlaylist=function(m3uText){
  if(typeof S!=='undefined'&&S.route==='sports')render(false);
  return added;
 };
+
+/* ============ INTERNET ARCHIVE: rights-filtered playable film catalogue ============ */
+const IA_ALLOWED_LICENSE=u=>{
+ const s=String(u||'').toLowerCase();
+ return s.includes('creativecommons.org/publicdomain/mark/')||
+        s.includes('creativecommons.org/publicdomain/zero/')||
+        /creativecommons\.org\/licenses\/by(-sa)?\/(1\.0|2\.0|2\.5|3\.0|4\.0)/.test(s);
+};
+const IA_LICENSE_LABEL=u=>{
+ const s=String(u||'').toLowerCase();
+ if(s.includes('/publicdomain/mark/'))return 'Public Domain Mark';
+ if(s.includes('/publicdomain/zero/'))return 'CC0';
+ if(s.includes('/licenses/by-sa/'))return 'CC BY-SA';
+ if(s.includes('/licenses/by/'))return 'CC BY';
+ return 'Licence not verified';
+};
+const IA_RUNTIME=v=>{
+ if(v==null)return 0;
+ const s=String(v);
+ if(/^\d+(\.\d+)?$/.test(s))return Math.round(Number(s)/60);
+ const m=s.match(/(?:(\d+):)?(\d{1,2}):(\d{2})/);
+ return m?Number(m[1]||0)*60+Number(m[2]):0;
+};
+async function loadArchiveCatalog(){
+ try{
+  const q='mediatype:movies AND licenseurl:http*creativecommons.org*';
+  const params=new URLSearchParams();
+  params.set('q',q);params.append('fl[]','identifier');params.append('fl[]','title');
+  params.append('fl[]','year');params.append('fl[]','licenseurl');
+  params.set('rows','40');params.set('page','1');params.set('output','json');
+  params.append('sort[]','downloads desc');
+  const search=await fetch('https://archive.org/advancedsearch.php?'+params.toString());
+  if(!search.ok)throw new Error('Internet Archive search returned '+search.status);
+  const payload=await search.json(),docs=(payload.response&&payload.response.docs)||[];
+  const eligible=docs.filter(d=>IA_ALLOWED_LICENSE(d.licenseurl));
+  const checked=await Promise.all(eligible.slice(0,30).map(async d=>{
+   try{
+    const res=await fetch('https://archive.org/metadata/'+encodeURIComponent(d.identifier));
+    if(!res.ok)return null;
+    const item=await res.json(),md=item.metadata||{};
+    const license=md.licenseurl||d.licenseurl||'';
+    if(!IA_ALLOWED_LICENSE(license))return null;
+    const files=(item.files||[]).filter(x=>{
+     const name=String(x.name||'').toLowerCase(),fmt=String(x.format||'').toLowerCase();
+     return name.endsWith('.mp4')&&!x.private&&(/mpeg4|h\.264|h264/.test(fmt)||fmt==='mp4');
+    });
+    if(!files.length)return null;
+    files.sort((a,b)=>{
+     const rank=x=>/mpeg4|h\.264|h264/.test(String(x.format||'').toLowerCase())?0:1;
+     return rank(a)-rank(b)||Number(a.size||0)-Number(b.size||0);
+    });
+    const file=files[0],title=String(md.title||d.title||d.identifier).replace(/\s+/g,' ').trim();
+    const yearMatch=String(md.year||md.date||d.year||'').match(/\d{4}/);
+    const rawSubjects=md.subject||[];
+    const subjects=(Array.isArray(rawSubjects)?rawSubjects:String(rawSubjects).split(';'))
+      .map(x=>String(x).trim()).filter(Boolean).slice(0,2);
+    const genres=subjects.length?subjects:['Classic','Archive'];
+    const desc=String(md.description||'Publicly accessible film in the Internet Archive. Check the item page for its rights statement.')
+      .replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,360);
+    const runtime=IA_RUNTIME(md.runtime||file.length);
+    const url='https://archive.org/download/'+encodeURIComponent(d.identifier)+'/'+encodeURIComponent(file.name);
+    return {title,year:Number(yearMatch?yearMatch[0]:0)||'Archive',genres,runtime,desc,url,
+      archiveId:d.identifier,licenseUrl:license,licenseLabel:IA_LICENSE_LABEL(license),
+      poster:'https://archive.org/services/img/'+encodeURIComponent(d.identifier),format:'mp4'};
+   }catch(_){return null}
+  }));
+  const films=checked.filter(Boolean);
+  DATA.movies.splice(0,DATA.movies.length,...films.map((m,i)=>
+   Movie(['m1','m2','m6'][i]||('ia-'+m.archiveId),m.title,m.year,m.genres,'—',m.runtime,
+    hueOf(m.title),'archive licensed',m.desc,{url:m.url,archiveId:m.archiveId,
+     licenseUrl:m.licenseUrl,licenseLabel:m.licenseLabel,poster:m.poster,format:m.format})));
+  DATA.continue=films.length>1?[['m2',0]]:[];
+  if(films.length>2)DATA.continue.push(['m6',0]);
+  ALL.splice(0,ALL.length,...DATA.channels,...DATA.movies,...DATA.shows);
+  DATA.archiveLoading=false;
+  if(typeof S!=='undefined')render(false);
+ }catch(error){
+  DATA.archiveLoading=false;
+  console.warn('ABBY TV could not load Internet Archive films:',error);
+  if(typeof S!=='undefined')render(false);
+ }
+}
 
 /* ============ 2. SERVICES: favorites, settings, search, storage ============ */
 const Favs={s:new Set(),has(id){return this.s.has(id)},toggle(id){this.s.has(id)?this.s.delete(id):this.s.add(id);store.save()}};
@@ -156,7 +239,7 @@ const tf=s=>{s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);
 function openPlayer(x,ep){const live=x.type=='channel';P.prev=document.activeElement;P.au=0;P.su=Cfg.subs;
  if(live){Recent=[x.id,...Recent.filter(i=>i!=x.id)].slice(0,8);store.save()}
  const c=DATA.continue.find(z=>z[0]==x.id),dur=live?0:(ep?ep.min:x.min||45)*60;
- $('#player').innerHTML=`<div style="display:flex;justify-content:space-between;gap:1rem"><div><h1 style="font-size:2rem">${x.title}</h1><p class=mu>${live?'LIVE · '+x.co+' · '+x.cat+(x.q?' · '+x.q:''):ep?'Season '+ep.s+' · '+ep.t:x.genres.join(' / ')}</p></div><p class=mu style="text-align:right">Preview player<br>${x.url?'Stream URL mapped · engine not connected':'No stream attached'}</p></div>
+ $('#player').innerHTML=`<div style="display:flex;justify-content:space-between;gap:1rem"><div><h1 style="font-size:2rem">${x.title}</h1><p class=mu>${live?'LIVE · '+x.co+' · '+x.cat+(x.q?' · '+x.q:''):ep?'Season '+ep.s+' · '+ep.t:x.genres.join(' / ')}</p></div><p class=mu style="text-align:right">Preview player<br>${x.url?'Internet Archive MP4 · Android player ready':'No stream attached'}</p></div>
  <div style="text-align:center"><div id=pst></div><p id=psub style="margin-top:2rem"></p></div>
  <div>${live?'<p><span class=live style="position:static">● LIVE</span></p>':'<div class=bar><i id=pb></i></div><p class=mu id=pt></p>'}<div class=ctl>
  <button class="b p" id=pp data-f data-a=pp>❚❚ Pause</button>${live?'':'<button class=b data-f data-a=sk data-v=-10>⏪ 10s</button><button class=b data-f data-a=sk data-v=10>10s ⏩</button>'}
@@ -187,7 +270,7 @@ const info=c=>c?`<div class=art style="${art(c)};aspect-ratio:16/9"><span class=
 /* ============ 5. SCREENS ============ */
 const S={lim:48,route:'home',arg:null,stack:[],q:'',sf:'all',lc:'All',lco:'All',mg:'All',season:1,sel:null};
 const V={
- home(){const f=byId('m1');return`<div class=brand><span class=wm>ABBY</span><span class=tvb>TV</span><small>Premium international television</small></div><section class=hero style="${heroBg(f)}"><div class=hc><span class=tag>FEATURED FILM</span><h1>${f.title}</h1><p class=mu>${f.year} · ${f.genres.join(' / ')} · ★ ${f.rating} · ${f.min} min</p><p>${f.desc}</p><div class=row>${btn('play',f.id,'▶ Play','p')}${btn('open',f.id,'More info')}</div></div></section>`
+ home(){const f=byId('m1');if(!f)return "<div class=brand><span class=wm>ABBY</span><span class=tvb>TV</span><small>Premium international television</small></div><section class=hero><div class=hc><span class=tag>FEATURED FILM</span><h1>"+(DATA.archiveLoading?'Finding licensed films…':'No compatible licensed films found')+"</h1><p class=mu>ABBY TV is checking Internet Archive for films with reuse-friendly licences and MP4 playback.</p></div></section><h2>Continue Watching</h2><p class=mu>Verified films will appear here.</p>";return`<div class=brand><span class=wm>ABBY</span><span class=tvb>TV</span><small>Premium international television</small></div><section class=hero style="${heroBg(f)}"><div class=hc><span class=tag>FEATURED FILM</span><h1>${f.title}</h1><p class=mu>${f.year} · ${f.genres.join(' / ')} · ★ ${f.rating} · ${f.min} min</p><p>${f.desc}</p><div class=row>${btn('play',f.id,'▶ Play','p')}${btn('open',f.id,'More info')}</div></div></section>`
   +`<h2>Continue Watching</h2><div class=rail>${DATA.continue.map(([id,p])=>card(byId(id),p)).join('')}</div>`
   +DATA.rails.map(r=>R(r.t,ALL.filter(x=>(!r.type||x.type==r.type)&&x.tags&&x.tags.includes(r.tag)))).join('')},
  live(){const L=DATA.channels.filter(c=>(S.lc=='All'||c.cat==S.lc)&&(S.lco=='All'||c.co==S.lco)),sel=L.find(c=>c.id==S.sel)||L[0];
@@ -206,7 +289,7 @@ const V={
  settings(){let sec='';return`<h1>Settings</h1>`+DATA.settings.map(s=>{const h=s.sec!=sec?`<h2>${sec=s.sec}</h2>`:'';return h+`<button class=set data-f data-a=cfg data-id="${s.k}"><span>${s.label}</span><span class=mu>${s.opts[Cfg[s.k]]} ›</span></button>`}).join('')
   +`<h2>About ABBY TV</h2><div class=set><span>Version</span><span class=mu>1.0.0 · frontend preview</span></div><div class=set><span>Content</span><span class=mu>Channels: your M3U files · films and shows: samples</span></div><div class=set><span>Target</span><span class=mu>Android TV 9+ · 1080p · D-pad</span></div>`},
  detail(id){const x=byId(id),sim=ALL.filter(y=>y.type==x.type&&y.id!=id&&y.genres.some(g=>x.genres.includes(g))).slice(0,8),show=x.type=='show',sn=x.seasons&&x.seasons[S.season-1];
-  return`<section class=hero style="${heroBg(x)}"><div class=hc><span class=tag>${show?'TV SHOW':'MOVIE'}</span><h1>${x.title}</h1><p class=mu>${x.year} · ${x.genres.join(' / ')} · ★ ${x.rating} · ${show?x.seasons.length+' seasons':x.min+' min'}</p><p>${x.desc}</p><div class=row>${btn('play',id,show?'▶ Play S1 E1':'▶ Play','p',show?'1-1':'')}${btn('fav',id,Favs.has(id)?'♥ In Favorites':'♡ Add to Favorites')}</div></div></section>`
+  return`<section class=hero style="${heroBg(x)}"><div class=hc><span class=tag>${show?'TV SHOW':'MOVIE'}</span><h1>${x.title}</h1><p class=mu>${x.year} · ${x.genres.join(' / ')} · ★ ${x.rating} · ${show?x.seasons.length+' seasons':x.min+' min'}</p><p>${x.desc}</p>${x.archiveId?`<p class=mu>Source: Internet Archive · ${x.licenseLabel} · <a href="https://archive.org/details/${x.archiveId}">Item details</a></p>`:''}<div class=row>${btn('play',id,show?'▶ Play S1 E1':'▶ Play','p',show?'1-1':'')}${btn('fav',id,Favs.has(id)?'♥ In Favorites':'♡ Add to Favorites')}</div></div></section>`
   +(show?`<h2>Seasons</h2>`+chips('season',x.seasons.map(s=>[s.n,'Season '+s.n]),S.season)+`<div>${sn.eps.map(e=>`<button class=ep data-f data-a=play data-id="${id}" data-v="${sn.n}-${e.n}"><span>${e.n}. ${e.t}</span><span class=mu>${e.min} min</span></button>`).join('')}</div>`:'')+R('Similar',sim)}
 };
 
@@ -247,5 +330,5 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t
  su:()=>{P.su=(P.su+1)%3;$('#bsu').textContent='Subtitles: '+DATA.subs[P.su];subLine()},
  fs:()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(x){}}
 }[t.dataset.a]||(()=>{}))()});
-store.load();applyCfg();render(true);
+store.load();applyCfg();render(true);loadArchiveCatalog();
 </script></body></html>
