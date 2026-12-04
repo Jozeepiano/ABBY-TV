@@ -23,4 +23,5 @@ flutter:
   uses-material-design: true
   assets:
     - assets/channels.json
+    - assets/sports.m3u
     - assets/web/abby-tv.html
