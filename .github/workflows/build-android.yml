@@ -1,6 +1,9 @@
 name: Build ABBY TV APK
 
 on:
+  push:
+    branches:
+      - abby-html-android-build
   workflow_dispatch:
     inputs:
       mode:
