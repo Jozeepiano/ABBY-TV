@@ -100,6 +100,11 @@ class _AbbyHtmlScreenState extends State<AbbyHtmlScreen> {
 
     final title = (message['title'] ?? 'ABBY TV').toString();
     final category = (message['category'] ?? 'Live TV').toString();
+    final rawHeaders = message['headers'] ?? message['httpHeaders'];
+    final headers = rawHeaders is Map
+        ? rawHeaders.map((key, value) => MapEntry(key.toString(), value.toString()))
+        : <String, String>{};
+    final streamType = (message['type'] ?? message['format'] ?? message['protocol'])?.toString();
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => PlayerScreen(
@@ -108,6 +113,8 @@ class _AbbyHtmlScreenState extends State<AbbyHtmlScreen> {
             name: title,
             category: category,
             streamUrl: rawUrl,
+            headers: headers,
+            streamType: streamType,
           ),
         ),
       ),
