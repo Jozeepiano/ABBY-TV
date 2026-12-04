@@ -215,7 +215,7 @@ function syncRemoteCatalog(){
 }
 function remoteMovie(m,i){
  if(!m||!m.title||!m.url)return null;
- const url=String(m.url).trim();if(!/^https?:\\/\\//i.test(url))return null;
+ const url=String(m.url).trim();if(!(url.startsWith('http://')||url.startsWith('https://')))return null;
  const genres=Array.isArray(m.genres)?m.genres.map(String):String(m.genre||'Archive').split(',').map(x=>x.trim()).filter(Boolean);
  const headers=m.headers&&typeof m.headers==='object'?m.headers:{};
  return Movie('remote-'+String(m.id||i),String(m.title),m.year||'Archive',genres,
@@ -225,7 +225,7 @@ function remoteMovie(m,i){
    sourceUrl:m.sourceUrl||url});
 }
 function remoteChannel(c,i){
- if(!c||!c.name||!c.url||!/^https?:\\/\\//i.test(String(c.url)))return null;
+ if(!c||!c.name||!c.url||!(String(c.url).startsWith('http://')||String(c.url).startsWith('https://')))return null;
  return Channel('remote-ch-'+String(c.id||i),String(c.name),String(c.category||'General'),
   String(c.country||'International'),DATA.channels.length+1000+i,hueOf(c.name),'Live','',
   'remote',false,{logo:c.logo||'',url:c.url,tvg:c.tvg||'',q:c.quality||'',flag:'',hdr:c.headers||{}});
@@ -237,7 +237,7 @@ async function applyRemoteConfig(cfg){
  if(Array.isArray(cfg.channelPlaylists)){
   for(let i=0;i<cfg.channelPlaylists.length;i++){
    const entry=cfg.channelPlaylists[i];const url=typeof entry==='string'?entry:entry.url;
-   if(!url||!/^https?:\\/\\//i.test(url))continue;
+   if(!url||!(String(url).startsWith('http://')||String(url).startsWith('https://')))continue;
    try{const response=await fetch(url);if(!response.ok)continue;
     parseM3U(await response.text()).forEach((row,j)=>{
      const channel=remoteChannel({id:'playlist-'+i+'-'+j,name:row.title,category:row.group||'General',
