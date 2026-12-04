@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:xml/xml.dart';
 
 import '../config/api_endpoints.dart';
@@ -8,6 +9,11 @@ import '../models/channel.dart';
 import '../models/channel_source.dart';
 
 class ChannelRepository {
+  Future<List<Channel>> loadSportsChannels() async {
+    final playlist = await rootBundle.loadString('assets/sports.m3u');
+    return _parseM3u(playlist);
+  }
+
   Future<List<Channel>> loadChannels() async {
     final playlists = <String>[
       ApiEndpoints.africaPlaylist,
