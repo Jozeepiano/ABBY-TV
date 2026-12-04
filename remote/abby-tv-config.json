@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-05",
+  "refreshMinutes": 15,
+  "archive": {
+    "enabled": true,
+    "maxFilms": 40,
+    "rightsFilter": [
+      "Public Domain Mark",
+      "CC0",
+      "CC BY",
+      "CC BY-SA"
+    ]
+  },
+  "ui": {
+    "accent": "#2f6bff"
+  },
+  "movies": [],
+  "channels": [],
+  "channelPlaylists": []
+}
