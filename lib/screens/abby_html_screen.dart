@@ -104,7 +104,7 @@ class _AbbyHtmlScreenState extends State<AbbyHtmlScreen> {
       MaterialPageRoute<void>(
         builder: (_) => PlayerScreen(
           channel: Channel(
-            id: rawUrl,
+            id: rawUrl!,
             name: title,
             category: category,
             streamUrl: rawUrl,
