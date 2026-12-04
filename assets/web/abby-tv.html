@@ -104,6 +104,22 @@ DATA.countries=topN('co',14);DATA.channelCats=topN('cat',10);
 /* Runtime parser for loading a playlist file/URL later (same fields as the embedded data) */
 function parseM3U(t){const o=[];let m={};for(const l of t.split(/\r?\n/)){if(l.startsWith('#EXTINF')){const a=k=>(l.match(new RegExp(k+'="([^"]*)"'))||[])[1]||'';m={tvg:a('tvg-id'),logo:a('tvg-logo'),group:a('group-title'),title:l.slice(l.lastIndexOf(',')+1).trim()}}else if(/^https?:/.test(l)){m.url=l.trim();o.push(m);m={}}}return o}
 const ALL=[...DATA.channels,...DATA.movies,...DATA.shows],byId=id=>ALL.find(x=>x.id==id);
+/* Merge the bundled sports playlist supplied by the native Flutter host. */
+window.abbyMergeSportsPlaylist=function(m3uText){
+ const rows=parseM3U(m3uText||''),known=new Set(DATA.channels.map(c=>c.url).filter(Boolean));
+ let added=0;
+ rows.forEach((r,i)=>{
+  if(!r.url||known.has(r.url))return;
+  known.add(r.url);
+  const countryMatch=(r.tvg.match(/\\.([a-z]{2})@/i)||[])[1];
+  const country=countryMatch?countryMatch.toUpperCase():'International';
+  const item=Channel('sports-'+i,r.title||'Sports channel','Sports',country,DATA.channels.length+101+i,hueOf(r.title||'Sports'),'Live','', 'sports',false,{logo:r.logo||'',url:r.url,tvg:r.tvg||'',q:'',flag:'',hdr:''});
+  DATA.channels.push(item);ALL.push(item);added++;
+ });
+ DATA.countries=topN('co',40);DATA.channelCats=topN('cat',20);
+ if(typeof S!=='undefined'&&S.route==='sports')render(false);
+ return added;
+};
 
 /* ============ 2. SERVICES: favorites, settings, search, storage ============ */
 const Favs={s:new Set(),has(id){return this.s.has(id)},toggle(id){this.s.has(id)?this.s.delete(id):this.s.add(id);store.save()}};
