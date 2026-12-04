@@ -56,14 +56,19 @@ class _PlayerScreenState extends State<PlayerScreen> {
             ]
           : (widget.channel.streamUrl?.trim().isNotEmpty ?? false)
               ? <ChannelSource>[
-                  ChannelSource(streamUrl: widget.channel.streamUrl),
+                  ChannelSource(
+                    streamUrl: widget.channel.streamUrl,
+                    headers: widget.channel.headers,
+                    type: widget.channel.streamType,
+                  ),
                 ]
               : await _repository.loadChannelSources(widget.channel.id);
       if (sources.isEmpty && (widget.channel.streamUrl?.trim().isNotEmpty ?? false)) {
         sources = [
           ChannelSource(
             streamUrl: widget.channel.streamUrl,
-            headers: const {},
+            headers: widget.channel.headers,
+            type: widget.channel.streamType,
           ),
         ];
       }
@@ -78,11 +83,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
         return;
       }
       await _playSource(0);
-    } catch (_) {
+    } catch (error) {
       if (mounted) {
         setState(() {
           _loading = false;
-          _error = 'Imeshindikana kupata channel sources kutoka server.';
+          _error = 'Imeshindikana kupata channel sources: ${_safeError(error)}';
         });
       }
     }
@@ -169,14 +174,20 @@ class _PlayerScreenState extends State<PlayerScreen> {
         throw Exception('No supported playback URL in source');
       }
       if (mounted) setState(() => _loading = false);
-    } catch (_) {
+    } catch (error) {
       if (mounted) {
         setState(() {
           _loading = false;
-          _error = 'Source imepatikana lakini player imeshindwa kuifungua. Hakiki format, URL na headers zinazohitajika.';
+          _error = 'Player imeshindwa kufungua source (${source.type ?? widget.channel.streamType ?? 'format haijatajwa'}): ${_safeError(error)}';
         });
       }
     }
+  }
+
+  String _safeError(Object error) {
+    final value = error.toString();
+    // Avoid exposing credentials if a provider includes them in a URL or error.
+    return value.replaceAll(RegExp(r'(?i)(token|key|auth|password)=([^&\s]+)'), r'$1=[hidden]');
   }
 
   @override
