@@ -120,8 +120,8 @@ class ChannelRepository {
       if (seenUrls.add(line)) {
         channels.add(Channel(
           id: line,
-          name: pendingName!,
-          category: (pendingGroup == null || pendingGroup!.isEmpty)
+          name: pendingName,
+          category: (pendingGroup == null || pendingGroup.isEmpty)
               ? 'Other'
               : pendingGroup!,
           logoUrl: pendingLogo == null || pendingLogo!.isEmpty
