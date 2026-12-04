@@ -97,6 +97,9 @@ const DATA={
   {k:'subsize',sec:'Subtitles',label:'Subtitle size',opts:['Medium','Large']}]
 };
 DATA.movies=[];DATA.continue=[];DATA.archiveLoading=true;
+const REMOTE_MOVIES=[],ARCHIVE_MOVIES=[],REMOTE_CHANNELS=[];
+const REMOTE_CONFIG_URL='https://raw.githubusercontent.com/Jozeepiano/ABBY-TV/abby-html-android-build/remote/abby-tv-config.json';
+let remoteRefreshMinutes=15,remoteTimer=null;
 /* ---- Playlist mapper: M3U entries (sports.m3u + africa.m3u) -> Channel model. Swap for a backend/API mapper later. ---- */
 const PL=JSON.parse(document.getElementById('playlist-data').textContent),hueOf=s=>[...s].reduce((a,c)=>(a*31+c.charCodeAt(0))%360,7);
 DATA.epg=PL.epg;DATA.channels=PL.ch.map((e,i)=>Channel('c'+i,e[0],e[1],e[2],101+i,hueOf(e[0]),'Live','',e[8],false,{logo:e[3],url:e[4],tvg:e[5],q:e[6],flag:e[7],hdr:e[9]}));
@@ -188,21 +191,83 @@ async function loadArchiveCatalog(){
    }catch(_){return null}
   }));
   const films=checked.filter(Boolean);
-  DATA.movies.splice(0,DATA.movies.length,...films.map((m,i)=>
-   Movie(['m1','m2','m6'][i]||('ia-'+m.archiveId),m.title,m.year,m.genres,'—',m.runtime,
+  ARCHIVE_MOVIES.splice(0,ARCHIVE_MOVIES.length,...films.map(m=>
+   Movie('ia-'+m.archiveId,m.title,m.year,m.genres,'—',m.runtime,
     hueOf(m.title),'archive licensed',m.desc,{url:m.url,archiveId:m.archiveId,
      licenseUrl:m.licenseUrl,licenseLabel:m.licenseLabel,poster:m.poster,format:m.format})));
-  DATA.continue=films.length>1?[['m2',0]]:[];
-  if(films.length>2)DATA.continue.push(['m6',0]);
-  ALL.splice(0,ALL.length,...DATA.channels,...DATA.movies,...DATA.shows);
+  syncRemoteCatalog();
   DATA.archiveLoading=false;
   if(typeof S!=='undefined')render(false);
  }catch(error){
   DATA.archiveLoading=false;
   console.warn('ABBY TV could not load Internet Archive films:',error);
+  syncRemoteCatalog();
   if(typeof S!=='undefined')render(false);
  }
 }
+
+
+/* ============ REMOTE UPDATES: content can change without replacing the APK ============ */
+function syncRemoteCatalog(){
+ DATA.movies.splice(0,DATA.movies.length,...REMOTE_MOVIES,...ARCHIVE_MOVIES);
+ DATA.continue=DATA.movies.slice(1,4).map(x=>[x.id,0]);
+ ALL.splice(0,ALL.length,...DATA.channels,...DATA.movies,...DATA.shows);
+}
+function remoteMovie(m,i){
+ if(!m||!m.title||!m.url)return null;
+ const url=String(m.url).trim();if(!/^https?:\\/\\//i.test(url))return null;
+ const genres=Array.isArray(m.genres)?m.genres.map(String):String(m.genre||'Archive').split(',').map(x=>x.trim()).filter(Boolean);
+ const headers=m.headers&&typeof m.headers==='object'?m.headers:{};
+ return Movie('remote-'+String(m.id||i),String(m.title),m.year||'Archive',genres,
+  m.rating||'—',Number(m.runtime||m.min||0),hueOf(m.title), 'remote licensed',
+  String(m.description||m.desc||'').slice(0,500),{url,format:m.format||'mp4',poster:m.poster||'',
+   headers,licenseUrl:m.licenseUrl||'',licenseLabel:m.licenseLabel||'Check rights on source page',
+   sourceUrl:m.sourceUrl||url});
+}
+function remoteChannel(c,i){
+ if(!c||!c.name||!c.url||!/^https?:\\/\\//i.test(String(c.url)))return null;
+ return Channel('remote-ch-'+String(c.id||i),String(c.name),String(c.category||'General'),
+  String(c.country||'International'),DATA.channels.length+1000+i,hueOf(c.name),'Live','',
+  'remote',false,{logo:c.logo||'',url:c.url,tvg:c.tvg||'',q:c.quality||'',flag:'',hdr:c.headers||{}});
+}
+async function applyRemoteConfig(cfg){
+ if(!cfg||Number(cfg.schemaVersion||1)>1)throw new Error('Unsupported remote config schema');
+ REMOTE_MOVIES.splice(0,REMOTE_MOVIES.length,...(Array.isArray(cfg.movies)?cfg.movies.map(remoteMovie).filter(Boolean):[]));
+ REMOTE_CHANNELS.splice(0,REMOTE_CHANNELS.length,...(Array.isArray(cfg.channels)?cfg.channels.map(remoteChannel).filter(Boolean):[]));
+ if(Array.isArray(cfg.channelPlaylists)){
+  for(let i=0;i<cfg.channelPlaylists.length;i++){
+   const entry=cfg.channelPlaylists[i];const url=typeof entry==='string'?entry:entry.url;
+   if(!url||!/^https?:\\/\\//i.test(url))continue;
+   try{const response=await fetch(url);if(!response.ok)continue;
+    parseM3U(await response.text()).forEach((row,j)=>{
+     const channel=remoteChannel({id:'playlist-'+i+'-'+j,name:row.title,category:row.group||'General',
+      country:'International',url:row.url,logo:row.logo,tvg:row.tvg},REMOTE_CHANNELS.length);
+     if(channel)REMOTE_CHANNELS.push(channel);
+    });
+   }catch(error){console.warn('Remote playlist unavailable:',url,error)}
+  }
+ }
+ DATA.channels.splice(0,DATA.channels.length,...PL.ch.map((e,i)=>Channel('c'+i,e[0],e[1],e[2],101+i,hueOf(e[0]),'Live','',e[8],false,{logo:e[3],url:e[4],tvg:e[5],q:e[6],flag:e[7],hdr:e[9]})),...REMOTE_CHANNELS);
+ DATA.countries=topN('co',40);DATA.channelCats=topN('cat',20);
+ if(cfg.ui&&cfg.ui.accent){document.documentElement.style.setProperty('--pri',String(cfg.ui.accent));}
+ remoteRefreshMinutes=Math.max(5,Math.min(1440,Number(cfg.refreshMinutes)||15));
+ syncRemoteCatalog();
+ try{localStorage.setItem('abbytv_remote_config',JSON.stringify(cfg));localStorage.setItem('abbytv_remote_checked',String(Date.now()))}catch(_){}
+ if(typeof S!=='undefined')render(false);
+}
+async function loadRemoteConfig(){
+ try{
+  const response=await fetch(REMOTE_CONFIG_URL+'?v='+Date.now(),{cache:'no-store'});
+  if(!response.ok)throw new Error('Remote config HTTP '+response.status);
+  await applyRemoteConfig(await response.json());
+ }catch(error){
+  console.warn('ABBY TV remote update check failed; using last saved settings:',error);
+  try{const cached=JSON.parse(localStorage.getItem('abbytv_remote_config')||'null');if(cached)await applyRemoteConfig(cached)}catch(cacheError){console.warn('Saved remote config could not be applied:',cacheError)}
+ }
+ if(remoteTimer)clearInterval(remoteTimer);
+ remoteTimer=setInterval(loadRemoteConfig,remoteRefreshMinutes*60*1000);
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadRemoteConfig()});
 
 /* ============ 2. SERVICES: favorites, settings, search, storage ============ */
 const Favs={s:new Set(),has(id){return this.s.has(id)},toggle(id){this.s.has(id)?this.s.delete(id):this.s.add(id);store.save()}};
@@ -270,7 +335,7 @@ const info=c=>c?`<div class=art style="${art(c)};aspect-ratio:16/9"><span class=
 /* ============ 5. SCREENS ============ */
 const S={lim:48,route:'home',arg:null,stack:[],q:'',sf:'all',lc:'All',lco:'All',mg:'All',season:1,sel:null};
 const V={
- home(){const f=byId('m1');if(!f)return "<div class=brand><span class=wm>ABBY</span><span class=tvb>TV</span><small>Premium international television</small></div><section class=hero><div class=hc><span class=tag>FEATURED FILM</span><h1>"+(DATA.archiveLoading?'Finding licensed films…':'No compatible licensed films found')+"</h1><p class=mu>ABBY TV is checking Internet Archive for films with reuse-friendly licences and MP4 playback.</p></div></section><h2>Continue Watching</h2><p class=mu>Verified films will appear here.</p>";return`<div class=brand><span class=wm>ABBY</span><span class=tvb>TV</span><small>Premium international television</small></div><section class=hero style="${heroBg(f)}"><div class=hc><span class=tag>FEATURED FILM</span><h1>${f.title}</h1><p class=mu>${f.year} · ${f.genres.join(' / ')} · ★ ${f.rating} · ${f.min} min</p><p>${f.desc}</p><div class=row>${btn('play',f.id,'▶ Play','p')}${btn('open',f.id,'More info')}</div></div></section>`
+ home(){const f=DATA.movies[0];if(!f)return "<div class=brand><span class=wm>ABBY</span><span class=tvb>TV</span><small>Premium international television</small></div><section class=hero><div class=hc><span class=tag>FEATURED FILM</span><h1>"+(DATA.archiveLoading?'Finding licensed films…':'No compatible licensed films found')+"</h1><p class=mu>ABBY TV is checking Internet Archive for films with reuse-friendly licences and MP4 playback.</p></div></section><h2>Continue Watching</h2><p class=mu>Verified films will appear here.</p>";return`<div class=brand><span class=wm>ABBY</span><span class=tvb>TV</span><small>Premium international television</small></div><section class=hero style="${heroBg(f)}"><div class=hc><span class=tag>FEATURED FILM</span><h1>${f.title}</h1><p class=mu>${f.year} · ${f.genres.join(' / ')} · ★ ${f.rating} · ${f.min} min</p><p>${f.desc}</p><div class=row>${btn('play',f.id,'▶ Play','p')}${btn('open',f.id,'More info')}</div></div></section>`
   +`<h2>Continue Watching</h2><div class=rail>${DATA.continue.map(([id,p])=>card(byId(id),p)).join('')}</div>`
   +DATA.rails.map(r=>R(r.t,ALL.filter(x=>(!r.type||x.type==r.type)&&x.tags&&x.tags.includes(r.tag)))).join('')},
  live(){const L=DATA.channels.filter(c=>(S.lc=='All'||c.cat==S.lc)&&(S.lco=='All'||c.co==S.lco)),sel=L.find(c=>c.id==S.sel)||L[0];
@@ -330,5 +395,5 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t
  su:()=>{P.su=(P.su+1)%3;$('#bsu').textContent='Subtitles: '+DATA.subs[P.su];subLine()},
  fs:()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(x){}}
 }[t.dataset.a]||(()=>{}))()});
-store.load();applyCfg();render(true);loadArchiveCatalog();
+store.load();applyCfg();render(true);loadArchiveCatalog();loadRemoteConfig();
 </script></body></html>
