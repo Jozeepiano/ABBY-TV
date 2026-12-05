@@ -132,11 +132,20 @@ window.abbyMergeSportsPlaylist=function(m3uText){
  const rows=parseM3U(m3uText||''),known=new Set(DATA.channels.map(c=>c.url).filter(Boolean));
  let added=0;
  rows.forEach((r,i)=>{
-  if(!r.url||known.has(r.url))return;
+  if(!r.url)return;
+  const existing=DATA.channels.find(c=>c.url===r.url);
+  if(existing){
+   const tags=String(existing.tags||'').split(/\\s+/).filter(Boolean);
+   if(!tags.includes('sports'))tags.push('sports');
+   existing.tags=tags.join(' ');
+   existing.genres=[...new Set([...(existing.genres||[]),'Sports'])];
+   return;
+  }
+  if(known.has(r.url))return;
   known.add(r.url);
   const countryMatch=(r.tvg.match(/\\.([a-z]{2})@/i)||[])[1];
   const country=countryMatch?countryMatch.toUpperCase():'International';
-  const item=Channel('sports-'+i,r.title||'Sports channel','Sports',country,DATA.channels.length+101+i,hueOf(r.title||'Sports'),'Live','', 'sports',false,{logo:r.logo||'',url:r.url,tvg:r.tvg||'',q:'',flag:'',hdr:r.headers||{}});
+  const item=Channel('sports-'+i,r.title||'Sports channel','Sports',country,DATA.channels.length+101+i,hueOf(r.title||'Sports'),'Live','', 'sports',false,{logo:r.logo||'',url:r.url,tvg:r.tvg||'',q:'',flag:'',hdr:r.headers||{},genres:['Sports']});
   DATA.channels.push(item);ALL.push(item);added++;
  });
  DATA.countries=topN('co',40);DATA.channelCats=topN('cat',20);
@@ -384,7 +393,7 @@ const V={
  movies(){const g=['All',...new Set(DATA.movies.flatMap(m=>m.genres))];return`<h1>Movies</h1><p class=mu>Watch films from Internet Archive and other available sources · ${DATA.movies.length} titles</p>`+chips('mg',g,S.mg)+(DATA.movies.length?grid(DATA.movies.filter(m=>S.mg=='All'||m.genres.includes(S.mg))):`<section class=hero><div class=hc><span class=tag>INTERNET ARCHIVE</span><h2>${DATA.archiveLoading?'Loading available films…':'No films loaded yet'}</h2><p class=mu>${DATA.archiveError||'Press Reload to check the Internet Archive catalogue again.'}</p><div class=row><button class="b p" data-f data-a=archiveReload>↻ Reload films</button></div></div></section>`)},
  archive(){const films=DATA.movies.filter(m=>m.archiveId||m.sourceUrl);return`<h1>Internet Archive Movies</h1><p class=mu>Films with a playable video file and a displayed reuse licence · ${films.length} available</p><div class=row><button class="b p" data-f data-a=archiveReload>↻ Refresh catalogue</button></div>`+(films.length?grid(films):`<section class=hero><div class=hc><span class=tag>INTERNET ARCHIVE</span><h2>${DATA.archiveLoading?'Searching the catalogue…':'No compatible films found'}</h2><p class=mu>${DATA.archiveError||'The catalogue will appear here when the source responds.'}</p></div></section>`)},
  shows(){return`<h1>TV Shows</h1>`+grid(DATA.shows)},
- sports(){return`<h1>Sports</h1>`+R('Live sports channels',DATA.channels.filter(c=>c.cat=='Sports'))+R('Films & shows',ALL.filter(x=>x.type!='channel'&&x.genres.includes('Sports')))},
+ sports(){const sportsChannels=DATA.channels.filter(c=>c.cat=='Sports'||String(c.tags||'').split(/\\s+/).includes('sports')||(Array.isArray(c.genres)&&c.genres.includes('Sports')));return`<h1>Sports</h1><p class=mu>${sportsChannels.length} sports channels</p>`+R('Live sports channels',sportsChannels)+R('Films & shows',ALL.filter(x=>x.type!='channel'&&x.genres.includes('Sports')))},
  cats(){const g=[...new Set(ALL.flatMap(x=>x.genres))].sort();return`<h1>Categories</h1><div class="grid g2">${g.map(n=>`<button class=b data-f data-a=genre data-id="${n}" style="padding:1.6rem 1.2rem">${n}<div class=sub>${ALL.filter(x=>x.genres.includes(n)).length} titles</div></button>`).join('')}</div>`},
  genre(n){return`<h1>${n}</h1>`+grid(ALL.filter(x=>x.genres.includes(n)))},
  favs(){const l=ALL.filter(x=>Favs.has(x.id));return`<h1>Favorites</h1>`+(l.length?grid(l):'<p class=mu style="margin-top:1rem">Nothing here yet. Open a title or channel and choose Add to Favorites.</p>')},
