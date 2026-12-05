@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../models/channel.dart';
 import 'player_screen.dart';
@@ -32,6 +33,10 @@ class _AbbyHtmlScreenState extends State<AbbyHtmlScreen> {
     unawaited(WakelockPlus.enable());
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..addJavaScriptChannel(
+        'AbbyExternal',
+        onMessageReceived: (message) => _openExternal(message.message),
+      )
       ..addJavaScriptChannel(
         'AbbyPlayer',
         onMessageReceived: (message) => _handlePlayerMessage(message.message),
@@ -65,6 +70,28 @@ class _AbbyHtmlScreenState extends State<AbbyHtmlScreen> {
         ),
       )
       ..loadFlutterAsset('assets/web/abby-tv.html');
+  }
+
+  Future<void> _openExternal(String rawUrl) async {
+    final uri = Uri.tryParse(rawUrl.trim());
+    if (uri == null || uri.scheme != 'https' || uri.host != 'watch.plex.tv') {
+      return;
+    }
+    try {
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!opened && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Plex haijafunguka. Hakikisha una browser inayotumika kwenye TV.')),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Imeshindikana kufungua Plex kwenye kifaa hiki.')),
+        );
+      }
+      debugPrint('ABBY TV could not open Plex: $error');
+    }
   }
 
   Future<void> _injectSportsPlaylist() async {
