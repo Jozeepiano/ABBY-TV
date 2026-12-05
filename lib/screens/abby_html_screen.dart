@@ -173,33 +173,10 @@ class _AbbyHtmlScreenState extends State<AbbyHtmlScreen> {
   }
 
   Future<bool> _handleBack() async {
-    // Let the HTML interface handle Back while a sub-screen is open.
-    // At the Home screen, allow Android to close the activity and return
-    // to the Android TV launcher instead of trapping the user in ABBY TV.
-    var hasInAppHistory = false;
-    try {
-      final result = await _controller.runJavaScriptReturningResult(
-        "(()=>{try{return typeof S!=='undefined' && "
-        "(S.route!=='home' || (Array.isArray(S.stack) && S.stack.length>0));}"
-        "catch(e){return false;}})()",
-      );
-      hasInAppHistory = result == true ||
-          result.toString() == 'true' ||
-          result.toString() == '"true"';
-    } catch (error) {
-      debugPrint('ABBY TV back-state check failed: $error');
-    }
-
-    if (hasInAppHistory) {
-      await _controller.runJavaScript(
-        "window.dispatchEvent(new KeyboardEvent('keydown', "
-        "{key:'Backspace',keyCode:8,which:8,bubbles:true,cancelable:true}));",
-      );
-      return false;
-    }
-
-    // No more ABBY TV screens to go back to: exit to Android TV launcher.
-    return true;
+    await _controller.runJavaScript(
+      "document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Backspace'}));",
+    );
+    return false;
   }
 
   @override
