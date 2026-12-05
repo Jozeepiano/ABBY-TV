@@ -15,7 +15,25 @@
   "ui": {
     "accent": "#2f6bff"
   },
-  "movies": [],
+  "movies": [
+    {
+      "id": "ia-test-night-of-the-living-dead-1968",
+      "title": "Night of the Living Dead",
+      "year": 1968,
+      "genres": [
+        "Horror",
+        "Classic"
+      ],
+      "runtime": 96,
+      "description": "Test film sourced from Internet Archive. The item page displays Public Domain Mark 1.0 and a runtime of 1:35:50. Rights metadata is uploader-provided; verify territorial rights before commercial distribution.",
+      "url": "https://archive.org/download/NightOfTheLivingDead1968-Restored/Notld1968Restoration-desktop_512kb.mp4",
+      "format": "mp4",
+      "poster": "https://archive.org/services/img/NightOfTheLivingDead1968-Restored",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "licenseLabel": "Public Domain Mark 1.0",
+      "sourceUrl": "https://archive.org/details/NightOfTheLivingDead1968-Restored"
+    }
+  ],
   "channels": [],
   "channelPlaylists": []
 }
