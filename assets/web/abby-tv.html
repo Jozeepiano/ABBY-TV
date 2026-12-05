@@ -107,7 +107,25 @@ const topN=(k,n)=>['All',...Object.entries(DATA.channels.reduce((m,c)=>(m[c[k]]=
 DATA.countries=topN('co',14);DATA.channelCats=topN('cat',10);
 const BUNDLED_CHANNELS=DATA.channels.slice();
 /* Runtime parser for loading a playlist file/URL later (same fields as the embedded data) */
-function parseM3U(t){const o=[];let m={};for(const l of t.split(/\r?\n/)){if(l.startsWith('#EXTINF')){const a=k=>(l.match(new RegExp(k+'="([^"]*)"'))||[])[1]||'';m={tvg:a('tvg-id'),logo:a('tvg-logo'),group:a('group-title'),title:l.slice(l.lastIndexOf(',')+1).trim()}}else if(/^https?:/.test(l)){m.url=l.trim();o.push(m);m={}}}return o}
+function parseM3U(t){
+ const o=[];let m={headers:{}};
+ for(const raw of String(t||'').split(/\r?\n/)){
+  const l=raw.trim();if(!l)continue;
+  if(l.startsWith('#EXTINF')){
+   const a=k=>(l.match(new RegExp(k+'="([^"]*)"','i'))||[])[1]||'';
+   m={tvg:a('tvg-id'),logo:a('tvg-logo'),group:a('group-title'),title:l.slice(l.lastIndexOf(',')+1).trim(),headers:{}};
+  }else if(l.startsWith('#EXTVLCOPT:')){
+   const opt=l.slice(11),p=opt.indexOf('=');
+   if(p>0){const k=opt.slice(0,p).trim().toLowerCase(),v=opt.slice(p+1).trim();
+    if(k==='http-user-agent')m.headers['User-Agent']=v;
+    if(k==='http-referrer'||k==='http-referer')m.headers['Referer']=v;
+   }
+  }else if(l.startsWith('#EXTHTTP:')){
+   try{const h=JSON.parse(l.slice(9));if(h&&typeof h==='object')Object.assign(m.headers,h)}catch(_){}
+  }else if(/^https?:\/\//i.test(l)){m.url=l;o.push(m);m={headers:{}}}
+ }
+ return o;
+}
 const ALL=[...DATA.channels,...DATA.movies,...DATA.shows],byId=id=>ALL.find(x=>x.id==id);
 /* Merge the bundled sports playlist supplied by the native Flutter host. */
 window.abbyMergeSportsPlaylist=function(m3uText){
@@ -118,7 +136,7 @@ window.abbyMergeSportsPlaylist=function(m3uText){
   known.add(r.url);
   const countryMatch=(r.tvg.match(/\\.([a-z]{2})@/i)||[])[1];
   const country=countryMatch?countryMatch.toUpperCase():'International';
-  const item=Channel('sports-'+i,r.title||'Sports channel','Sports',country,DATA.channels.length+101+i,hueOf(r.title||'Sports'),'Live','', 'sports',false,{logo:r.logo||'',url:r.url,tvg:r.tvg||'',q:'',flag:'',hdr:''});
+  const item=Channel('sports-'+i,r.title||'Sports channel','Sports',country,DATA.channels.length+101+i,hueOf(r.title||'Sports'),'Live','', 'sports',false,{logo:r.logo||'',url:r.url,tvg:r.tvg||'',q:'',flag:'',hdr:r.headers||{}});
   DATA.channels.push(item);ALL.push(item);added++;
  });
  DATA.countries=topN('co',40);DATA.channelCats=topN('cat',20);
@@ -127,11 +145,15 @@ window.abbyMergeSportsPlaylist=function(m3uText){
 };
 
 /* ============ INTERNET ARCHIVE: rights-filtered playable film catalogue ============ */
+let IA_ARCHIVE_SETTINGS={enabled:true,maxFilms:40,rightsFilter:['Public Domain Mark','CC0','CC BY','CC BY-SA']};
+let archiveConfigSignature='';
 const IA_ALLOWED_LICENSE=u=>{
- const s=String(u||'').toLowerCase();
- return s.includes('creativecommons.org/publicdomain/mark/')||
-        s.includes('creativecommons.org/publicdomain/zero/')||
-        /creativecommons\.org\/licenses\/by(-sa)?\/(1\.0|2\.0|2\.5|3\.0|4\.0)/.test(s);
+ const s=String(u||'').toLowerCase();let label='';
+ if(s.includes('creativecommons.org/publicdomain/mark/'))label='Public Domain Mark';
+ else if(s.includes('creativecommons.org/publicdomain/zero/'))label='CC0';
+ else if(/creativecommons\.org\/licenses\/by-sa\/(1\.0|2\.0|2\.5|3\.0|4\.0)/.test(s))label='CC BY-SA';
+ else if(/creativecommons\.org\/licenses\/by\/(1\.0|2\.0|2\.5|3\.0|4\.0)/.test(s))label='CC BY';
+ return !!label&&IA_ARCHIVE_SETTINGS.rightsFilter.includes(label);
 };
 const IA_LICENSE_LABEL=u=>{
  const s=String(u||'').toLowerCase();
@@ -142,68 +164,66 @@ const IA_LICENSE_LABEL=u=>{
  return 'Licence not verified';
 };
 const IA_RUNTIME=v=>{
- if(v==null)return 0;
- const s=String(v);
+ if(v==null)return 0;const s=String(v).trim();
  if(/^\d+(\.\d+)?$/.test(s))return Math.round(Number(s)/60);
  const m=s.match(/(?:(\d+):)?(\d{1,2}):(\d{2})/);
  return m?Number(m[1]||0)*60+Number(m[2]):0;
 };
 async function loadArchiveCatalog(){
+ if(!IA_ARCHIVE_SETTINGS.enabled){
+  ARCHIVE_MOVIES.splice(0,ARCHIVE_MOVIES.length);syncRemoteCatalog();
+  DATA.archiveLoading=false;if(typeof S!=='undefined')render(false);return;
+ }
+ DATA.archiveLoading=true;
  try{
-  const q='mediatype:movies AND licenseurl:http*creativecommons.org*';
+  const maxFilms=IA_ARCHIVE_SETTINGS.maxFilms,q='mediatype:movies AND licenseurl:http*creativecommons.org*';
   const params=new URLSearchParams();
   params.set('q',q);params.append('fl[]','identifier');params.append('fl[]','title');
   params.append('fl[]','year');params.append('fl[]','licenseurl');
-  params.set('rows','40');params.set('page','1');params.set('output','json');
-  params.append('sort[]','downloads desc');
+  params.set('rows',String(Math.min(500,Math.max(40,maxFilms*4))));
+  params.set('page','1');params.set('output','json');params.append('sort[]','downloads desc');
   const search=await fetch('https://archive.org/advancedsearch.php?'+params.toString());
   if(!search.ok)throw new Error('Internet Archive search returned '+search.status);
   const payload=await search.json(),docs=(payload.response&&payload.response.docs)||[];
-  const eligible=docs.filter(d=>IA_ALLOWED_LICENSE(d.licenseurl));
-  const checked=await Promise.all(eligible.slice(0,30).map(async d=>{
-   try{
-    const res=await fetch('https://archive.org/metadata/'+encodeURIComponent(d.identifier));
-    if(!res.ok)return null;
-    const item=await res.json(),md=item.metadata||{};
-    const license=md.licenseurl||d.licenseurl||'';
-    if(!IA_ALLOWED_LICENSE(license))return null;
-    const files=(item.files||[]).filter(x=>{
-     const name=String(x.name||'').toLowerCase(),fmt=String(x.format||'').toLowerCase();
-     return name.endsWith('.mp4')&&!x.private&&(/mpeg4|h\.264|h264/.test(fmt)||fmt==='mp4');
-    });
-    if(!files.length)return null;
-    files.sort((a,b)=>{
-     const rank=x=>/mpeg4|h\.264|h264/.test(String(x.format||'').toLowerCase())?0:1;
-     return rank(a)-rank(b)||Number(a.size||0)-Number(b.size||0);
-    });
-    const file=files[0],title=String(md.title||d.title||d.identifier).replace(/\s+/g,' ').trim();
-    const yearMatch=String(md.year||md.date||d.year||'').match(/\d{4}/);
-    const rawSubjects=md.subject||[];
-    const subjects=(Array.isArray(rawSubjects)?rawSubjects:String(rawSubjects).split(';'))
-      .map(x=>String(x).trim()).filter(Boolean).slice(0,2);
-    const genres=subjects.length?subjects:['Classic','Archive'];
-    const desc=String(md.description||'Publicly accessible film in the Internet Archive. Check the item page for its rights statement.')
+  const eligible=docs.filter(d=>IA_ALLOWED_LICENSE(d.licenseurl)),films=[];
+  for(let i=0;i<eligible.length&&films.length<maxFilms;i+=8){
+   const batch=await Promise.all(eligible.slice(i,i+8).map(async d=>{
+    try{
+     const res=await fetch('https://archive.org/metadata/'+encodeURIComponent(d.identifier));
+     if(!res.ok)return null;
+     const item=await res.json(),md=item.metadata||{},license=md.licenseurl||d.licenseurl||'';
+     if(!IA_ALLOWED_LICENSE(license))return null;
+     const files=(item.files||[]).filter(x=>{
+      const name=String(x.name||'').toLowerCase(),fmt=String(x.format||'').toLowerCase();
+      return name.endsWith('.mp4')&&!x.private&&(/mpeg4|h\.264|h264/.test(fmt)||fmt==='mp4');
+     });
+     if(!files.length)return null;
+     files.sort((a,b)=>{
+      const rank=x=>/mpeg4|h\.264|h264/.test(String(x.format||'').toLowerCase())?0:1;
+      return rank(a)-rank(b)||Number(a.size||0)-Number(b.size||0);
+     });
+     const file=files[0],title=String(md.title||d.title||d.identifier).replace(/\s+/g,' ').trim();
+     const yearMatch=String(md.year||md.date||d.year||'').match(/\d{4}/);
+     const rawSubjects=md.subject||[];
+     const subjects=(Array.isArray(rawSubjects)?rawSubjects:String(rawSubjects).split(';')).map(x=>String(x).trim()).filter(Boolean).slice(0,2);
+     const genres=subjects.length?subjects:['Classic','Archive'];
+     const desc=String(md.description||'Publicly accessible film in the Internet Archive. Check the item page for its rights statement.')
       .replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,360);
-    const runtime=IA_RUNTIME(md.runtime||file.length);
-    const url='https://archive.org/download/'+encodeURIComponent(d.identifier)+'/'+encodeURIComponent(file.name);
-    return {title,year:Number(yearMatch?yearMatch[0]:0)||'Archive',genres,runtime,desc,url,
-      archiveId:d.identifier,licenseUrl:license,licenseLabel:IA_LICENSE_LABEL(license),
-      poster:'https://archive.org/services/img/'+encodeURIComponent(d.identifier),format:'mp4'};
-   }catch(_){return null}
-  }));
-  const films=checked.filter(Boolean);
-  ARCHIVE_MOVIES.splice(0,ARCHIVE_MOVIES.length,...films.map(m=>
-   Movie('ia-'+m.archiveId,m.title,m.year,m.genres,'—',m.runtime,
-    hueOf(m.title),'archive licensed',m.desc,{url:m.url,archiveId:m.archiveId,
-     licenseUrl:m.licenseUrl,licenseLabel:m.licenseLabel,poster:m.poster,format:m.format})));
-  syncRemoteCatalog();
-  DATA.archiveLoading=false;
-  if(typeof S!=='undefined')render(false);
+     const runtime=IA_RUNTIME(md.runtime||file.length);
+     const url='https://archive.org/download/'+encodeURIComponent(d.identifier)+'/'+encodeURIComponent(file.name);
+     return {title,year:Number(yearMatch?yearMatch[0]:0)||'Archive',genres,runtime,desc,url,archiveId:d.identifier,
+      licenseUrl:license,licenseLabel:IA_LICENSE_LABEL(license),poster:'https://archive.org/services/img/'+encodeURIComponent(d.identifier),format:'mp4'};
+    }catch(_){return null}
+   }));
+   films.push(...batch.filter(Boolean));
+  }
+  ARCHIVE_MOVIES.splice(0,ARCHIVE_MOVIES.length,...films.slice(0,maxFilms).map(m=>
+   Movie('ia-'+m.archiveId,m.title,m.year,m.genres,'—',m.runtime,hueOf(m.title),'archive licensed',m.desc,
+    {url:m.url,archiveId:m.archiveId,licenseUrl:m.licenseUrl,licenseLabel:m.licenseLabel,poster:m.poster,format:m.format})));
+  syncRemoteCatalog();DATA.archiveLoading=false;if(typeof S!=='undefined')render(false);
  }catch(error){
-  DATA.archiveLoading=false;
-  console.warn('ABBY TV could not load Internet Archive films:',error);
-  syncRemoteCatalog();
-  if(typeof S!=='undefined')render(false);
+  DATA.archiveLoading=false;console.warn('ABBY TV could not load Internet Archive films:',error);
+  syncRemoteCatalog();if(typeof S!=='undefined')render(false);
  }
 }
 
@@ -231,8 +251,14 @@ function remoteChannel(c,i){
   String(c.country||'International'),DATA.channels.length+1000+i,hueOf(c.name),'Live','',
   'remote',false,{logo:c.logo||'',url:c.url,tvg:c.tvg||'',q:c.quality||'',flag:'',hdr:c.headers||{}});
 }
-async function applyRemoteConfig(cfg){
+async async function applyRemoteConfig(cfg){
  if(!cfg||Number(cfg.schemaVersion||1)>1)throw new Error('Unsupported remote config schema');
+ const archive=cfg.archive&&typeof cfg.archive==='object'?cfg.archive:{};
+ const allowed=['Public Domain Mark','CC0','CC BY','CC BY-SA'];
+ const nextRights=Array.isArray(archive.rightsFilter)?archive.rightsFilter.filter(x=>allowed.includes(x)):IA_ARCHIVE_SETTINGS.rightsFilter;
+ const nextArchive={enabled:archive.enabled!==false,maxFilms:Math.max(1,Math.min(100,Math.floor(Number(archive.maxFilms)||40))),rightsFilter:nextRights.length?nextRights:IA_ARCHIVE_SETTINGS.rightsFilter};
+ const nextSignature=JSON.stringify(nextArchive),archiveChanged=archiveConfigSignature!==''&&archiveConfigSignature!==nextSignature;
+ IA_ARCHIVE_SETTINGS=nextArchive;archiveConfigSignature=nextSignature;
  REMOTE_MOVIES.splice(0,REMOTE_MOVIES.length,...(Array.isArray(cfg.movies)?cfg.movies.map(remoteMovie).filter(Boolean):[]));
  REMOTE_CHANNELS.splice(0,REMOTE_CHANNELS.length,...(Array.isArray(cfg.channels)?cfg.channels.map(remoteChannel).filter(Boolean):[]));
  if(Array.isArray(cfg.channelPlaylists)){
@@ -242,7 +268,7 @@ async function applyRemoteConfig(cfg){
    try{const response=await fetch(url);if(!response.ok)continue;
     parseM3U(await response.text()).forEach((row,j)=>{
      const channel=remoteChannel({id:'playlist-'+i+'-'+j,name:row.title,category:row.group||'General',
-      country:'International',url:row.url,logo:row.logo,tvg:row.tvg},REMOTE_CHANNELS.length);
+      country:'International',url:row.url,logo:row.logo,tvg:row.tvg,headers:row.headers},REMOTE_CHANNELS.length);
      if(channel)REMOTE_CHANNELS.push(channel);
     });
    }catch(error){console.warn('Remote playlist unavailable:',url,error)}
@@ -256,6 +282,7 @@ async function applyRemoteConfig(cfg){
  syncRemoteCatalog();
  try{localStorage.setItem('abbytv_remote_config',JSON.stringify(cfg));localStorage.setItem('abbytv_remote_checked',String(Date.now()))}catch(_){}
  if(typeof S!=='undefined')render(false);
+ if(archiveChanged&&window.__abbyArchiveStarted)loadArchiveCatalog();
 }
 async function loadRemoteConfig(){
  try{
@@ -397,5 +424,5 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t
  su:()=>{P.su=(P.su+1)%3;$('#bsu').textContent='Subtitles: '+DATA.subs[P.su];subLine()},
  fs:()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(x){}}
 }[t.dataset.a]||(()=>{}))()});
-store.load();applyCfg();render(true);loadArchiveCatalog();loadRemoteConfig();
+store.load();applyCfg();render(true);loadRemoteConfig().then(()=>{window.__abbyArchiveStarted=true;loadArchiveCatalog()});
 </script></body></html>
