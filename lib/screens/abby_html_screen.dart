@@ -157,7 +157,8 @@ class _AbbyHtmlScreenState extends State<AbbyHtmlScreen> {
         key == LogicalKeyboardKey.backspace ||
         key == LogicalKeyboardKey.goBack ||
         key == LogicalKeyboardKey.browserBack) {
-      script = "window.dispatchEvent(new KeyboardEvent('keydown',{key:'Backspace',keyCode:8,which:8,bubbles:true,cancelable:true}));";
+      unawaited(_handleBack());
+      return KeyEventResult.handled;
     } else if (key == LogicalKeyboardKey.mediaPlayPause) {
       script = "window.dispatchEvent(new KeyboardEvent('keydown',{key:'MediaPlayPause',bubbles:true,cancelable:true}));";
     }
@@ -173,9 +174,23 @@ class _AbbyHtmlScreenState extends State<AbbyHtmlScreen> {
   }
 
   Future<bool> _handleBack() async {
-    await _controller.runJavaScript(
-      "document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Backspace'}));",
-    );
+    try {
+      final result = await _controller.runJavaScriptReturningResult(
+        'window.abbyHandleBack ? window.abbyHandleBack() : true;',
+      );
+      final handled = result == true ||
+          result.toString() == 'true' ||
+          result.toString() == '"true"';
+      if (!handled) {
+        // At ABBY TV Home there is nowhere else to go back to: exit the app.
+        await SystemNavigator.pop();
+      }
+    } catch (error) {
+      debugPrint('ABBY TV Back handling failed: $error');
+      await _controller.runJavaScript(
+        "window.dispatchEvent(new KeyboardEvent('keydown',{key:'Backspace',keyCode:8,which:8,bubbles:true,cancelable:true}));",
+      );
+    }
     return false;
   }
 
