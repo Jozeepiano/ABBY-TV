@@ -16,7 +16,7 @@ nav:focus-within,nav:hover{width:14rem}
 .ni svg{flex:none;width:1.5rem;height:1.5rem;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .ni.on{color:#fff;background:var(--s2)}
 nav span{opacity:0;transition:opacity .15s}nav:focus-within span,nav:hover span{opacity:1}
-[data-f]:focus{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 7px rgba(47,107,255,.45),0 12px 30px #000a;transform:scale(1.04);z-index:2;position:relative}
+[data-f]:focus{outline:3px solid #fff;outline-offset:3px;box-shadow:0 0 0 7px rgba(47,107,255,.55),0 12px 30px #000a;transform:scale(1.045);z-index:2;position:relative;transition:transform .07s ease-out,box-shadow .07s ease-out,outline-color .07s ease-out;animation:abbyFocusPulse .12s ease-out}\n@keyframes abbyFocusPulse{0%{filter:brightness(1.45);transform:scale(1.075)}100%{filter:brightness(1);transform:scale(1.045)}}
 #view{flex:1;overflow-y:auto;overflow-x:hidden;padding:1.6rem 2.4rem 3rem;scrollbar-width:none}
 #view>*{animation:fi .3s both}@keyframes fi{from{opacity:0}}
 h1{font-size:2.6rem;line-height:1.1}h2{font-size:1.25rem;margin:1.4rem 0 .2rem}.mu{color:var(--mu)}
@@ -421,7 +421,7 @@ function back(){if($('#player').classList.contains('on'))return closeP();const p
 window.abbyHandleBack=function(){if($('#player').classList.contains('on')){back();return true}if(S.stack.length>0||S.route!=='home'){back();return true}return false};
 let abbyLastFocused=null;
 function abbyVisibleFocusables(root){return [...root.querySelectorAll('[data-f]')].filter(e=>e.offsetParent!==null&&!e.disabled&&getComputedStyle(e).visibility!=='hidden')}
-function abbyFocus(el){if(!el)return;try{el.focus({preventScroll:true})}catch(_){el.focus()}abbyLastFocused=el;el.scrollIntoView({behavior:'auto',block:'nearest',inline:'nearest'})}
+function abbyFocus(el){if(!el)return;try{el.focus({preventScroll:true})}catch(_){el.focus()}abbyLastFocused=el;el.scrollIntoView({behavior:'auto',block:'nearest',inline:'nearest'})}\nwindow.abbyMove=function(direction){if(!['L','R','U','D'].includes(direction))return false;move(direction);return true};\nwindow.abbyActivateFocused=function(){const active=document.activeElement,el=active&&active!==document.body?active:abbyLastFocused;if(el&&typeof el.click==='function'){el.click();return true}return false};
 function move(d){
  const root=$('#player').classList.contains('on')?$('#player'):document,els=abbyVisibleFocusables(root);
  let cur=els.includes(document.activeElement)?document.activeElement:null;
@@ -435,7 +435,7 @@ function move(d){
   const primary=d==='R'?dx:d==='L'?-dx:d==='D'?dy:-dy;
   if(primary<=1)continue;
   const cross=(d==='L'||d==='R')?Math.abs(dy):Math.abs(dx);
-  const score=primary+cross*2.2;
+  const score=primary+cross*1.35;
   if(score<bestScore){bestScore=score;best=el}
  }
  if(best)abbyFocus(best);

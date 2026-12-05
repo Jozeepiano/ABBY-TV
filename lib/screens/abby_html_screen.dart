@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../models/channel.dart';
 import 'player_screen.dart';
@@ -21,10 +22,14 @@ class _AbbyHtmlScreenState extends State<AbbyHtmlScreen> {
   String? _loadError;
   bool _sportsInjected = false;
   final FocusNode _remoteFocusNode = FocusNode(debugLabel: 'ABBY TV remote');
+  Future<void> _remoteDispatchQueue = Future<void>.value();
 
   @override
   void initState() {
     super.initState();
+    // Keep the TV display awake while ABBY TV is in the foreground,
+    // including while a PlayerScreen route is pushed above this screen.
+    unawaited(WakelockPlus.enable());
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..addJavaScriptChannel(
@@ -141,18 +146,18 @@ class _AbbyHtmlScreenState extends State<AbbyHtmlScreen> {
     String? script;
 
     if (key == LogicalKeyboardKey.arrowLeft) {
-      script = "document.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true,cancelable:true}));";
+      script = "window.abbyMove && window.abbyMove('L');";
     } else if (key == LogicalKeyboardKey.arrowRight) {
-      script = "document.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}));";
+      script = "window.abbyMove && window.abbyMove('R');";
     } else if (key == LogicalKeyboardKey.arrowUp) {
-      script = "document.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',bubbles:true,cancelable:true}));";
+      script = "window.abbyMove && window.abbyMove('U');";
     } else if (key == LogicalKeyboardKey.arrowDown) {
-      script = "document.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true,cancelable:true}));";
+      script = "window.abbyMove && window.abbyMove('D');";
     } else if (key == LogicalKeyboardKey.enter ||
         key == LogicalKeyboardKey.numpadEnter ||
         key == LogicalKeyboardKey.select ||
         key == LogicalKeyboardKey.space) {
-      script = "var el=document.activeElement;if(el&&el!==document.body&&typeof el.click==='function')el.click();";
+      script = "window.abbyActivateFocused && window.abbyActivateFocused();";
     } else if (key == LogicalKeyboardKey.escape ||
         key == LogicalKeyboardKey.backspace ||
         key == LogicalKeyboardKey.goBack ||
@@ -169,11 +174,14 @@ class _AbbyHtmlScreenState extends State<AbbyHtmlScreen> {
     // (including held-key repeats) into the WebView document.
     if (!node.hasFocus) node.requestFocus();
 
-    unawaited(
-      _controller.runJavaScript(script).catchError((Object error) {
+    // Serialize rapid D-pad repeats so WebView never receives them out of order.
+    _remoteDispatchQueue = _remoteDispatchQueue.then((_) async {
+      try {
+        await _controller.runJavaScript(script!);
+      } catch (error) {
         debugPrint('ABBY TV remote key dispatch failed: $error');
-      }),
-    );
+      }
+    });
     return KeyEventResult.handled;
   }
 
@@ -201,6 +209,7 @@ class _AbbyHtmlScreenState extends State<AbbyHtmlScreen> {
   @override
   void dispose() {
     _remoteFocusNode.dispose();
+    unawaited(WakelockPlus.disable());
     super.dispose();
   }
 
