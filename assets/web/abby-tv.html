@@ -314,11 +314,22 @@ class DemoAdapter extends PlayerAdapter{ /* simulates states only; no media is p
  pause(){this.playing=false;clearInterval(this.i);this.emit('playing',false)}
  seek(d){this.pos=Math.max(0,Math.min(this.dur||1e9,this.pos+d));this.emit('time',this.pos)}
  destroy(){clearTimeout(this.t);clearInterval(this.i)}}
+function normalizeStreamHeaders(value){
+ const out={};if(!value||typeof value!=='object'||Array.isArray(value))return out;
+ Object.entries(value).forEach(([key,item])=>{
+  const k=String(key).trim().toLowerCase(),v=String(item);
+  if(['ua','user-agent','http-user-agent'].includes(k))out['User-Agent']=v;
+  else if(['ref','referer','referrer','http-referrer','http-referer'].includes(k))out['Referer']=v;
+  else if(k==='origin')out['Origin']=v;
+  else if(k==='cookie')out['Cookie']=v;
+  else out[key]=v;
+ });return out;
+}
 class NativeAdapter extends PlayerAdapter {
  load(item,o){
   this.emit('state','loading');
   const rawHeaders=item.headers||item.httpHeaders||item.hdr;
-  const headers=rawHeaders&&typeof rawHeaders==='object'&&!Array.isArray(rawHeaders)?rawHeaders:{};
+  const headers=normalizeStreamHeaders(rawHeaders);
   const payload={action:'open',id:item.id,title:item.title,category:item.cat||item.co||'Live TV',url:item.url||null,headers,type:item.format||item.type||item.protocol||null};
   if(window.AbbyPlayer&&window.AbbyPlayer.postMessage) window.AbbyPlayer.postMessage(JSON.stringify(payload));
   else this.emit('state','error');
