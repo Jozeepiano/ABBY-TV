@@ -35,5 +35,10 @@
     }
   ],
   "channels": [],
-  "channelPlaylists": []
+  "channelPlaylists": [],
+  "welcome": {
+    "enabled": true,
+    "title": "WELCOME TO ABBY TV",
+    "subtitle": "Your entertainment starts here."
+  }
 }
