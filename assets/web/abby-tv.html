@@ -251,7 +251,7 @@ function remoteChannel(c,i){
   String(c.country||'International'),DATA.channels.length+1000+i,hueOf(c.name),'Live','',
   'remote',false,{logo:c.logo||'',url:c.url,tvg:c.tvg||'',q:c.quality||'',flag:'',hdr:c.headers||{}});
 }
-async async function applyRemoteConfig(cfg){
+async function applyRemoteConfig(cfg){
  if(!cfg||Number(cfg.schemaVersion||1)>1)throw new Error('Unsupported remote config schema');
  const archive=cfg.archive&&typeof cfg.archive==='object'?cfg.archive:{};
  const allowed=['Public Domain Mark','CC0','CC BY','CC BY-SA'];
