@@ -124,8 +124,16 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
     try {
       if (directUrl != null) {
+        final streamUri = Uri.parse(directUrl);
+        final streamType = (source.type ?? widget.channel.streamType ?? '').toLowerCase();
+        final formatHint = streamType.contains('hls') ||
+                streamType.contains('m3u8') ||
+                streamUri.path.toLowerCase().endsWith('.m3u8')
+            ? VideoFormat.hls
+            : null;
         final controller = VideoPlayerController.networkUrl(
-          Uri.parse(directUrl),
+          streamUri,
+          formatHint: formatHint,
           httpHeaders: source.headers,
         );
         _controller = controller;
