@@ -4,7 +4,7 @@
   "refreshMinutes": 15,
   "archive": {
     "enabled": true,
-    "maxFilms": 40,
+    "maxFilms": 80,
     "rightsFilter": [
       "Public Domain Mark",
       "CC0",
