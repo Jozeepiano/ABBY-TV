@@ -141,13 +141,13 @@ class _AbbyHtmlScreenState extends State<AbbyHtmlScreen> {
     String? script;
 
     if (key == LogicalKeyboardKey.arrowLeft) {
-      script = "window.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true,cancelable:true}));";
+      script = "document.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true,cancelable:true}));";
     } else if (key == LogicalKeyboardKey.arrowRight) {
-      script = "window.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}));";
+      script = "document.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}));";
     } else if (key == LogicalKeyboardKey.arrowUp) {
-      script = "window.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',bubbles:true,cancelable:true}));";
+      script = "document.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',bubbles:true,cancelable:true}));";
     } else if (key == LogicalKeyboardKey.arrowDown) {
-      script = "window.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true,cancelable:true}));";
+      script = "document.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true,cancelable:true}));";
     } else if (key == LogicalKeyboardKey.enter ||
         key == LogicalKeyboardKey.numpadEnter ||
         key == LogicalKeyboardKey.select ||
@@ -160,10 +160,14 @@ class _AbbyHtmlScreenState extends State<AbbyHtmlScreen> {
       unawaited(_handleBack());
       return KeyEventResult.handled;
     } else if (key == LogicalKeyboardKey.mediaPlayPause) {
-      script = "window.dispatchEvent(new KeyboardEvent('keydown',{key:'MediaPlayPause',bubbles:true,cancelable:true}));";
+      script = "document.dispatchEvent(new KeyboardEvent('keydown',{key:'MediaPlayPause',bubbles:true,cancelable:true}));";
     }
 
     if (script == null) return KeyEventResult.ignored;
+
+    // Keep the Flutter focus route alive while forwarding every D-pad press
+    // (including held-key repeats) into the WebView document.
+    if (!node.hasFocus) node.requestFocus();
 
     unawaited(
       _controller.runJavaScript(script).catchError((Object error) {
@@ -188,7 +192,7 @@ class _AbbyHtmlScreenState extends State<AbbyHtmlScreen> {
     } catch (error) {
       debugPrint('ABBY TV Back handling failed: $error');
       await _controller.runJavaScript(
-        "window.dispatchEvent(new KeyboardEvent('keydown',{key:'Backspace',keyCode:8,which:8,bubbles:true,cancelable:true}));",
+        "document.dispatchEvent(new KeyboardEvent('keydown',{key:'Backspace',keyCode:8,which:8,bubbles:true,cancelable:true}));",
       );
     }
     return false;
