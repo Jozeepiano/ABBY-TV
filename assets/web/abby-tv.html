@@ -56,7 +56,7 @@ const Channel=(id,title,cat,co,no,hue,now,next,tags,fail,x)=>({type:'channel',id
 const Movie=(id,title,year,genres,rating,min,hue,tags,desc,extra={})=>({type:'movie',id,title,year,genres,rating,min,hue,tags,desc,...extra});
 const Show=(id,title,year,genres,rating,hue,tags,desc,n)=>({type:'show',id,title,year,genres,rating,hue,tags,desc,seasons:Array.from({length:n},(_,s)=>({n:s+1,eps:Array.from({length:6},(_,e)=>({n:e+1,t:'Episode '+(e+1),min:42+(e*3)%9}))}))});
 const DATA={
- nav:[['home','M3 11l9-8 9 8M5 10v10h14V10',['Home','Nyumbani','Accueil']],['live','M3 5h18v12H3zM8 21h8',['Live TV','TV ya Moja kwa Moja','TV en direct']],['movies','M4 4h16v16H4zM8 4v16M16 4v16M4 12h16',['Movies','Filamu','Films']],['shows','M4 7h16v13H4zM8 3l4 4 4-4',['TV Shows','Vipindi','Séries']],['sports','M7 4h10v5a5 5 0 01-10 0zM12 14v4M8 20h8',['Sports','Michezo','Sports']],['cats','M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',['Categories','Kategoria','Catégories']],['favs','M12 20s-8-5-8-11a4.5 4.5 0 018-2.5A4.5 4.5 0 0120 9c0 6-8 11-8 11z',['Favorites','Vipendwa','Favoris']],['search','M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4',['Search','Tafuta','Recherche']],['settings','M12 9a3 3 0 100 6 3 3 0 000-6zM12 2v3M12 19v3M2 12h3M19 12h3',['Settings','Mipangilio','Paramètres']]],
+ nav:[['home','M3 11l9-8 9 8M5 10v10h14V10',['Home','Nyumbani','Accueil']],['archive','M4 4h16v16H4zM8 8h8M8 12h8M8 16h5',['Internet Archive','Filamu za Archive','Films Archive']],['live','M3 5h18v12H3zM8 21h8',['Live TV','TV ya Moja kwa Moja','TV en direct']],['movies','M4 4h16v16H4zM8 4v16M16 4v16M4 12h16',['Movies','Filamu','Films']],['shows','M4 7h16v13H4zM8 3l4 4 4-4',['TV Shows','Vipindi','Séries']],['sports','M7 4h10v5a5 5 0 01-10 0zM12 14v4M8 20h8',['Sports','Michezo','Sports']],['cats','M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',['Categories','Kategoria','Catégories']],['favs','M12 20s-8-5-8-11a4.5 4.5 0 018-2.5A4.5 4.5 0 0120 9c0 6-8 11-8 11z',['Favorites','Vipendwa','Favoris']],['search','M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4',['Search','Tafuta','Recherche']],['settings','M12 9a3 3 0 100 6 3 3 0 000-6zM12 2v3M12 19v3M2 12h3M19 12h3',['Settings','Mipangilio','Paramètres']]],
  countries:[],channelCats:[],epg:[],
  channels:[],
  movies:[
@@ -174,7 +174,7 @@ async function loadArchiveCatalog(){
   ARCHIVE_MOVIES.splice(0,ARCHIVE_MOVIES.length);syncRemoteCatalog();
   DATA.archiveLoading=false;if(typeof S!=='undefined')render(false);return;
  }
- DATA.archiveLoading=true;
+ DATA.archiveLoading=true;DATA.archiveError='';
  try{
   const maxFilms=IA_ARCHIVE_SETTINGS.maxFilms,q='mediatype:movies AND licenseurl:http*creativecommons.org*';
   const params=new URLSearchParams();
@@ -220,9 +220,7 @@ async function loadArchiveCatalog(){
   ARCHIVE_MOVIES.splice(0,ARCHIVE_MOVIES.length,...films.slice(0,maxFilms).map(m=>
    Movie('ia-'+m.archiveId,m.title,m.year,m.genres,'—',m.runtime,hueOf(m.title),'archive licensed',m.desc,
     {url:m.url,archiveId:m.archiveId,licenseUrl:m.licenseUrl,licenseLabel:m.licenseLabel,poster:m.poster,format:m.format})));
-  syncRemoteCatalog();DATA.archiveLoading=false;if(typeof S!=='undefined')render(false);
- }catch(error){
-  DATA.archiveLoading=false;console.warn('ABBY TV could not load Internet Archive films:',error);
+  syncRemoteCatalog();DATA.archiveLoading=false;DATA.archiveError='Internet Archive could not be reached: '+String(error&&error.message||error);console.warn('ABBY TV could not load Internet Archive films:',error);
   syncRemoteCatalog();if(typeof S!=='undefined')render(false);
  }
 }
@@ -366,11 +364,12 @@ const S={lim:48,route:'home',arg:null,stack:[],q:'',sf:'all',lc:'All',lco:'All',
 const V={
  home(){const f=DATA.movies[0];if(!f)return "<div class=brand><span class=wm>ABBY</span><span class=tvb>TV</span><small>Premium international television</small></div><section class=hero><div class=hc><span class=tag>FEATURED FILM</span><h1>"+(DATA.archiveLoading?'Finding licensed films…':'No compatible licensed films found')+"</h1><p class=mu>ABBY TV is checking Internet Archive for films with reuse-friendly licences and MP4 playback.</p></div></section><h2>Continue Watching</h2><p class=mu>Verified films will appear here.</p>";return`<div class=brand><span class=wm>ABBY</span><span class=tvb>TV</span><small>Premium international television</small></div><section class=hero style="${heroBg(f)}"><div class=hc><span class=tag>FEATURED FILM</span><h1>${f.title}</h1><p class=mu>${f.year} · ${f.genres.join(' / ')} · ★ ${f.rating} · ${f.min} min</p><p>${f.desc}</p><div class=row>${btn('play',f.id,'▶ Play','p')}${btn('open',f.id,'More info')}</div></div></section>`
   +`<h2>Continue Watching</h2><div class=rail>${DATA.continue.map(([id,p])=>card(byId(id),p)).join('')}</div>`
-  +DATA.rails.map(r=>R(r.t,ALL.filter(x=>(!r.type||x.type==r.type)&&x.tags&&x.tags.includes(r.tag)))).join('')},
+  +R('Watch from Internet Archive',DATA.movies.filter(m=>m.archiveId||m.sourceUrl))+DATA.rails.map(r=>R(r.t,ALL.filter(x=>(!r.type||x.type==r.type)&&x.tags&&x.tags.includes(r.tag)))).join('')},
  live(){const L=DATA.channels.filter(c=>(S.lc=='All'||c.cat==S.lc)&&(S.lco=='All'||c.co==S.lco)),sel=L.find(c=>c.id==S.sel)||L[0];
   return`<div class=row style="justify-content:space-between;align-items:center"><h1>Live TV</h1>${btn('chs','','Search channels')}</div>`+chips('lc',DATA.channelCats,S.lc)+chips('lco',DATA.countries,S.lco)
   +`<div class=livewrap><div>${R('Recently Watched',Recent.map(byId))}<h2>${L.length} channels</h2>${grid(L,'g2',S.lim)}${L.length>S.lim?btn('more','','Show more channels'):''}</div><aside id=info>${info(sel)}</aside></div>`},
- movies(){const g=['All',...new Set(DATA.movies.flatMap(m=>m.genres))];return`<h1>Movies</h1>`+chips('mg',g,S.mg)+grid(DATA.movies.filter(m=>S.mg=='All'||m.genres.includes(S.mg)))},
+ movies(){const g=['All',...new Set(DATA.movies.flatMap(m=>m.genres))];return`<h1>Movies</h1><p class=mu>Watch films from Internet Archive and other available sources · ${DATA.movies.length} titles</p>`+chips('mg',g,S.mg)+(DATA.movies.length?grid(DATA.movies.filter(m=>S.mg=='All'||m.genres.includes(S.mg))):`<section class=hero><div class=hc><span class=tag>INTERNET ARCHIVE</span><h2>${DATA.archiveLoading?'Loading available films…':'No films loaded yet'}</h2><p class=mu>${DATA.archiveError||'Press Reload to check the Internet Archive catalogue again.'}</p><div class=row><button class="b p" data-f data-a=archiveReload>↻ Reload films</button></div></div></section>`)},
+ archive(){const films=DATA.movies.filter(m=>m.archiveId||m.sourceUrl);return`<h1>Internet Archive Movies</h1><p class=mu>Films with a playable video file and a displayed reuse licence · ${films.length} available</p><div class=row><button class="b p" data-f data-a=archiveReload>↻ Refresh catalogue</button></div>`+(films.length?grid(films):`<section class=hero><div class=hc><span class=tag>INTERNET ARCHIVE</span><h2>${DATA.archiveLoading?'Searching the catalogue…':'No compatible films found'}</h2><p class=mu>${DATA.archiveError||'The catalogue will appear here when the source responds.'}</p></div></section>`)},
  shows(){return`<h1>TV Shows</h1>`+grid(DATA.shows)},
  sports(){return`<h1>Sports</h1>`+R('Live sports channels',DATA.channels.filter(c=>c.cat=='Sports'))+R('Films & shows',ALL.filter(x=>x.type!='channel'&&x.genres.includes('Sports')))},
  cats(){const g=[...new Set(ALL.flatMap(x=>x.genres))].sort();return`<h1>Categories</h1><div class="grid g2">${g.map(n=>`<button class=b data-f data-a=genre data-id="${n}" style="padding:1.6rem 1.2rem">${n}<div class=sub>${ALL.filter(x=>x.genres.includes(n)).length} titles</div></button>`).join('')}</div>`},
@@ -383,7 +382,7 @@ const V={
  settings(){let sec='';return`<h1>Settings</h1>`+DATA.settings.map(s=>{const h=s.sec!=sec?`<h2>${sec=s.sec}</h2>`:'';return h+`<button class=set data-f data-a=cfg data-id="${s.k}"><span>${s.label}</span><span class=mu>${s.opts[Cfg[s.k]]} ›</span></button>`}).join('')
   +`<h2>About ABBY TV</h2><div class=set><span>Version</span><span class=mu>1.0.0 · frontend preview</span></div><div class=set><span>Content</span><span class=mu>Channels: your M3U files · films and shows: samples</span></div><div class=set><span>Target</span><span class=mu>Android TV 9+ · 1080p · D-pad</span></div>`},
  detail(id){const x=byId(id),sim=ALL.filter(y=>y.type==x.type&&y.id!=id&&y.genres.some(g=>x.genres.includes(g))).slice(0,8),show=x.type=='show',sn=x.seasons&&x.seasons[S.season-1];
-  return`<section class=hero style="${heroBg(x)}"><div class=hc><span class=tag>${show?'TV SHOW':'MOVIE'}</span><h1>${x.title}</h1><p class=mu>${x.year} · ${x.genres.join(' / ')} · ★ ${x.rating} · ${show?x.seasons.length+' seasons':x.min+' min'}</p><p>${x.desc}</p>${x.archiveId?`<p class=mu>Source: Internet Archive · ${x.licenseLabel} · <a href="https://archive.org/details/${x.archiveId}">Item details</a></p>`:''}<div class=row>${btn('play',id,show?'▶ Play S1 E1':'▶ Play','p',show?'1-1':'')}${btn('fav',id,Favs.has(id)?'♥ In Favorites':'♡ Add to Favorites')}</div></div></section>`
+  return`<section class=hero style="${heroBg(x)}"><div class=hc><span class=tag>${show?'TV SHOW':'MOVIE'}</span><h1>${x.title}</h1><p class=mu>${x.year} · ${x.genres.join(' / ')} · ★ ${x.rating} · ${show?x.seasons.length+' seasons':x.min+' min'}</p><p>${x.desc}</p>${(x.archiveId||x.sourceUrl)?`<p class=mu>Source: Internet Archive · ${x.licenseLabel||'Check item rights'} · <a href="${x.sourceUrl||('https://archive.org/details/'+x.archiveId)}">Item details</a></p>`:''}<div class=row>${btn('play',id,show?'▶ Play S1 E1':'▶ Play','p',show?'1-1':'')}${btn('fav',id,Favs.has(id)?'♥ In Favorites':'♡ Add to Favorites')}</div></div></section>`
   +(show?`<h2>Seasons</h2>`+chips('season',x.seasons.map(s=>[s.n,'Season '+s.n]),S.season)+`<div>${sn.eps.map(e=>`<button class=ep data-f data-a=play data-id="${id}" data-v="${sn.n}-${e.n}"><span>${e.n}. ${e.t}</span><span class=mu>${e.min} min</span></button>`).join('')}</div>`:'')+R('Similar',sim)}
 };
 
@@ -420,7 +419,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t
  key:()=>{S.q=v=='BS'?S.q.slice(0,-1):v=='CLR'?'':S.q+(v=='SP'?' ':v);render(false)},
  hist:()=>{S.q=v;render(false)},
  cfg:()=>{const s=DATA.settings.find(z=>z.k==id);Cfg[id]=(Cfg[id]+1)%s.opts.length;applyCfg();store.save();render(false)},
- pp:()=>A.playing?A.pause():A.play(),sk:()=>A.seek(+v),retry:()=>A.load(P.x,P.opts),close:closeP,
+ pp:()=>A.playing?A.pause():A.play(),sk:()=>A.seek(+v),retry:()=>A.load(P.x,P.opts),archiveReload:()=>{loadArchiveCatalog();},close:closeP,
  au:()=>{P.au=(P.au+1)%3;$('#bau').textContent='Audio: '+DATA.audio[P.au]},
  su:()=>{P.su=(P.su+1)%3;$('#bsu').textContent='Subtitles: '+DATA.subs[P.su];subLine()},
  fs:()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(x){}}
