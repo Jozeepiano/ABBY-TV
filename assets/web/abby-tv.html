@@ -419,20 +419,44 @@ function back(){if($('#player').classList.contains('on'))return closeP();const p
  if(p){S.route=p.route;S.arg=p.arg;render(true)}else if(S.route!='home'){S.route='home';S.arg=null;render(true)}else{const n=$('.ni.on');n&&n.focus()}}
 // Returns true when ABBY handled Back; false means Android should exit to launcher.
 window.abbyHandleBack=function(){if($('#player').classList.contains('on')){back();return true}if(S.stack.length>0||S.route!=='home'){back();return true}return false};
-function move(d){const root=$('#player').classList.contains('on')?$('#player'):document,els=[...root.querySelectorAll('[data-f]')].filter(e=>e.offsetParent!==null);
- const cur=els.includes(document.activeElement)?document.activeElement:null;if(!cur){els[0]&&els[0].focus();return}
- const c=cur.getBoundingClientRect(),cx=c.x+c.width/2,cy=c.y+c.height/2;let b=null,bs=1e9;
- for(const e of els){if(e==cur)continue;const r=e.getBoundingClientRect(),dx=r.x+r.width/2-cx,dy=r.y+r.height/2-cy,
-  p=d=='R'?dx:d=='L'?-dx:d=='D'?dy:-dy,q=(d=='L'||d=='R')?Math.abs(dy):Math.abs(dx);if(p<=2)continue;const s=p+q*3;if(s<bs){bs=s;b=e}}
- if(b){b.focus();b.scrollIntoView({block:'nearest',inline:'nearest'})}}
+let abbyLastFocused=null;
+function abbyVisibleFocusables(root){return [...root.querySelectorAll('[data-f]')].filter(e=>e.offsetParent!==null&&!e.disabled&&getComputedStyle(e).visibility!=='hidden')}
+function abbyFocus(el){if(!el)return;try{el.focus({preventScroll:true})}catch(_){el.focus()}abbyLastFocused=el;el.scrollIntoView({behavior:'auto',block:'nearest',inline:'nearest'})}
+function move(d){
+ const root=$('#player').classList.contains('on')?$('#player'):document,els=abbyVisibleFocusables(root);
+ let cur=els.includes(document.activeElement)?document.activeElement:null;
+ if(!cur&&abbyLastFocused&&abbyLastFocused.isConnected&&els.includes(abbyLastFocused))cur=abbyLastFocused;
+ if(!cur){const first=els[0];if(first)abbyFocus(first);return}
+ const c=cur.getBoundingClientRect(),cx=c.left+c.width/2,cy=c.top+c.height/2;
+ let best=null,bestScore=Infinity;
+ for(const el of els){
+  if(el===cur)continue;
+  const r=el.getBoundingClientRect(),dx=r.left+r.width/2-cx,dy=r.top+r.height/2-cy;
+  const primary=d==='R'?dx:d==='L'?-dx:d==='D'?dy:-dy;
+  if(primary<=1)continue;
+  const cross=(d==='L'||d==='R')?Math.abs(dy):Math.abs(dx);
+  const score=primary+cross*2.2;
+  if(score<bestScore){bestScore=score;best=el}
+ }
+ if(best)abbyFocus(best);
+}
 function pushHist(){const q=S.q.trim();if(q){Hist=[q,...Hist.filter(h=>h!=q)].slice(0,6);store.save()}}
 function applyCfg(){document.documentElement.style.setProperty('--pri',['#2f6bff','#8b5cf6'][Cfg.accent])}
 function playItem(id,v){const x=byId(id);let ep;if(v){const[s,e]=v.split('-').map(Number);ep={s,...x.seasons[s-1].eps[e-1]}}openPlayer(x,ep)}
-addEventListener('keydown',e=>{const k=e.key||'';const code=e.keyCode||e.which||0;const m=({ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D'}[k]||({21:'L',22:'R',19:'U',20:'D'}[code]));
- if(m){e.preventDefault();move(m)}else if(['Enter',' ','Select','Accept','NumpadEnter'].includes(k)||code==13||code==23||code==66){e.preventDefault();const active=document.activeElement;if(active&&active!==document.body&&typeof active.click==='function')active.click()}
- else if(['Escape','Backspace','GoBack','BrowserBack'].includes(k)||code==4||code==27||code==8){e.preventDefault();back()}
- else if((k=='MediaPlayPause'||code==85)&&$('#player').classList.contains('on')){e.preventDefault();A.playing?A.pause():A.play()}});
-document.addEventListener('focusin',e=>{const t=e.target;if(S.route=='live'&&t.dataset&&t.dataset.a=='open'){const c=byId(t.dataset.id);if(c&&c.type=='channel'){S.sel=c.id;$('#info').innerHTML=info(c)}}});
+document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.matches&&t.matches('[data-f]'))abbyLastFocused=t;if(S.route=='live'&&t.dataset&&t.dataset.a=='open'){const c=byId(t.dataset.id);if(c&&c.type=='channel'){S.sel=c.id;$('#info').innerHTML=info(c)}}},true);
+document.addEventListener('keydown',e=>{
+ const k=e.key||'',code=e.keyCode||e.which||0;
+ const m=({ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D'}[k]||({21:'L',22:'R',19:'U',20:'D'}[code]));
+ if(m){e.preventDefault();e.stopImmediatePropagation();move(m);return}
+ if(['Enter',' ','Select','Accept','NumpadEnter'].includes(k)||code==13||code==23||code==66){
+  e.preventDefault();e.stopImmediatePropagation();
+  const active=document.activeElement,el=active&&active!==document.body?active:abbyLastFocused;
+  if(el&&typeof el.click==='function')el.click();return;
+ }
+ if(['Escape','Backspace','GoBack','BrowserBack'].includes(k)||code==4||code==27||code==8){e.preventDefault();e.stopImmediatePropagation();back();return}
+ if((k=='MediaPlayPause'||code==85)&&$('#player').classList.contains('on')){e.preventDefault();e.stopImmediatePropagation();A.playing?A.pause():A.play()}
+},true);
+
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const id=t.dataset.id,v=t.dataset.v;({
  nav:()=>{S.stack=[];S.route=id;S.arg=null;S.season=1;render(false)},
  open:()=>{if(S.route=='search')pushHist();const x=byId(id);x.type=='channel'?openPlayer(x):go('detail',id)},
