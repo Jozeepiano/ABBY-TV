@@ -347,7 +347,7 @@ function openPlayer(x,ep){const live=x.type=='channel';P.prev=document.activeEle
 function subLine(){const e=$('#psub');if(e){e.textContent=P.su?'Sample subtitle ('+DATA.subs[P.su]+')':'';e.style.fontSize=Cfg.subsize?'1.7rem':'1.15rem'}}
 window.abbyNativePlaybackClosed=()=>{closeP()};
 function closeP(){A.destroy();$('#player').classList.remove('on');try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}
- const p=P.prev;p&&p.isConnected?p.focus():$('#view [data-f]')?.focus()}
+ const p=P.prev;if(p&&p.isConnected){p.focus()}else{const fallbackFocus=$('#view [data-f]');if(fallbackFocus)fallbackFocus.focus()}}
 
 /* ============ 4. UI COMPONENTS ============ */
 const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
