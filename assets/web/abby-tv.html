@@ -417,6 +417,8 @@ function render(first){const v=$('#view'),els=()=>[...v.querySelectorAll('[data-
 function go(r,a){S.stack.push({route:S.route,arg:S.arg});S.route=r;S.arg=a;S.season=1;render(true)}
 function back(){if($('#player').classList.contains('on'))return closeP();const p=S.stack.pop();
  if(p){S.route=p.route;S.arg=p.arg;render(true)}else if(S.route!='home'){S.route='home';S.arg=null;render(true)}else{const n=$('.ni.on');n&&n.focus()}}
+// Returns true when ABBY handled Back; false means Android should exit to launcher.
+window.abbyHandleBack=function(){if($('#player').classList.contains('on')){back();return true}if(S.stack.length>0||S.route!=='home'){back();return true}return false};
 function move(d){const root=$('#player').classList.contains('on')?$('#player'):document,els=[...root.querySelectorAll('[data-f]')].filter(e=>e.offsetParent!==null);
  const cur=els.includes(document.activeElement)?document.activeElement:null;if(!cur){els[0]&&els[0].focus();return}
  const c=cur.getBoundingClientRect(),cx=c.x+c.width/2,cy=c.y+c.height/2;let b=null,bs=1e9;
