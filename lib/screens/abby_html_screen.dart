@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -19,6 +20,7 @@ class _AbbyHtmlScreenState extends State<AbbyHtmlScreen> {
   bool _loading = true;
   String? _loadError;
   bool _sportsInjected = false;
+  final FocusNode _remoteFocusNode = FocusNode(debugLabel: 'ABBY TV remote');
 
   @override
   void initState() {
@@ -32,7 +34,10 @@ class _AbbyHtmlScreenState extends State<AbbyHtmlScreen> {
       ..setNavigationDelegate(
         NavigationDelegate(
           onPageFinished: (_) {
-            if (mounted) setState(() => _loading = false);
+            if (mounted) {
+              setState(() => _loading = false);
+              _remoteFocusNode.requestFocus();
+            }
             _injectSportsPlaylist();
           },
           onWebResourceError: (error) {
@@ -127,11 +132,57 @@ class _AbbyHtmlScreenState extends State<AbbyHtmlScreen> {
     }
   }
 
+  KeyEventResult _handleRemoteKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+
+    final key = event.logicalKey;
+    String? script;
+
+    if (key == LogicalKeyboardKey.arrowLeft) {
+      script = "window.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true,cancelable:true}));";
+    } else if (key == LogicalKeyboardKey.arrowRight) {
+      script = "window.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}));";
+    } else if (key == LogicalKeyboardKey.arrowUp) {
+      script = "window.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',bubbles:true,cancelable:true}));";
+    } else if (key == LogicalKeyboardKey.arrowDown) {
+      script = "window.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true,cancelable:true}));";
+    } else if (key == LogicalKeyboardKey.enter ||
+        key == LogicalKeyboardKey.numpadEnter ||
+        key == LogicalKeyboardKey.select ||
+        key == LogicalKeyboardKey.space) {
+      script = "var el=document.activeElement;if(el&&el!==document.body&&typeof el.click==='function')el.click();";
+    } else if (key == LogicalKeyboardKey.escape ||
+        key == LogicalKeyboardKey.backspace ||
+        key == LogicalKeyboardKey.goBack ||
+        key == LogicalKeyboardKey.browserBack) {
+      script = "window.dispatchEvent(new KeyboardEvent('keydown',{key:'Backspace',keyCode:8,which:8,bubbles:true,cancelable:true}));";
+    } else if (key == LogicalKeyboardKey.mediaPlayPause) {
+      script = "window.dispatchEvent(new KeyboardEvent('keydown',{key:'MediaPlayPause',bubbles:true,cancelable:true}));";
+    }
+
+    if (script == null) return KeyEventResult.ignored;
+
+    unawaited(
+      _controller.runJavaScript(script).catchError((Object error) {
+        debugPrint('ABBY TV remote key dispatch failed: $error');
+      }),
+    );
+    return KeyEventResult.handled;
+  }
+
   Future<bool> _handleBack() async {
     await _controller.runJavaScript(
       "document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Backspace'}));",
     );
     return false;
+  }
+
+  @override
+  void dispose() {
+    _remoteFocusNode.dispose();
+    super.dispose();
   }
 
   @override
@@ -155,7 +206,12 @@ class _AbbyHtmlScreenState extends State<AbbyHtmlScreen> {
                   ),
                 )
               else
-                WebViewWidget(controller: _controller),
+                Focus(
+                  focusNode: _remoteFocusNode,
+                  autofocus: true,
+                  onKeyEvent: _handleRemoteKey,
+                  child: WebViewWidget(controller: _controller),
+                ),
               if (_loading)
                 const Center(child: CircularProgressIndicator()),
             ],
