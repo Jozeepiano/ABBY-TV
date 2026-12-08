@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show gzip;
 
 import 'package:http/http.dart' as http;
 import 'package:flutter/services.dart' show rootBundle;
@@ -11,7 +12,35 @@ import '../models/channel_source.dart';
 class ChannelRepository {
   Future<List<Channel>> loadSportsChannels() async {
     final playlist = await rootBundle.loadString('assets/sports.m3u');
-    return _parseM3u(playlist);
+    final channels = _parseM3u(playlist);
+    final guideUrl = await _loadSportsEpgUrl(playlist);
+    final guide = await _loadEpg(sourceUrl: guideUrl);
+    return _attachEpg(channels, guide);
+  }
+
+  Future<String?> _loadSportsEpgUrl(String playlist) async {
+    // Remote config lets guide providers be changed without replacing the APK.
+    try {
+      final response = await http.get(
+        Uri.parse(ApiEndpoints.sportsRemoteConfig),
+        headers: const {'Accept': 'application/json'},
+      ).timeout(const Duration(seconds: 10));
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        final config = jsonDecode(response.body);
+        if (config is Map) {
+          final value = config['sportsEpgUrl']?.toString().trim();
+          final uri = value == null ? null : Uri.tryParse(value);
+          if (uri != null && (uri.scheme == 'https' || uri.scheme == 'http')) {
+            return value;
+          }
+        }
+      }
+    } catch (_) {
+      // Fall back to the x-tvg-url declared by the bundled sports playlist.
+    }
+    final match = RegExp(r'x-tvg-url=\"([^\"]+)\"', caseSensitive: false)
+        .firstMatch(playlist);
+    return match?.group(1);
   }
 
   Future<List<Channel>> loadChannels() async {
@@ -149,17 +178,21 @@ class ChannelRepository {
   }
 
 
-  Future<Map<String, List<_EpgProgramme>>> _loadEpg() async {
+  Future<Map<String, List<_EpgProgramme>>> _loadEpg({String? sourceUrl}) async {
     try {
+      final url = sourceUrl ?? ApiEndpoints.lgUsEpg;
       final response = await http.get(
-        Uri.parse(ApiEndpoints.lgUsEpg),
+        Uri.parse(url),
         headers: const {'Accept': 'application/xml, text/xml, */*'},
       ).timeout(const Duration(seconds: 35));
       if (response.statusCode < 200 || response.statusCode >= 300) {
         return const {};
       }
 
-      final document = XmlDocument.parse(response.body);
+      final xmlText = url.toLowerCase().split('?').first.endsWith('.gz')
+          ? utf8.decode(gzip.decode(response.bodyBytes))
+          : response.body;
+      final document = XmlDocument.parse(xmlText);
       final programmes = <String, List<_EpgProgramme>>{};
       for (final node in document.descendants.whereType<XmlElement>()) {
         if (node.name.local != 'programme') continue;
