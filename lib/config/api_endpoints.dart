@@ -8,6 +8,8 @@ class ApiEndpoints {
   static const String africaPlaylist = 'https://iptv-org.github.io/iptv/regions/afr.m3u';
   static const String lgUsPlaylist = 'https://raw.githubusercontent.com/BuddyChewChew/lg-playlist-generator/refs/heads/main/lg_channels_us.m3u';
   static const String lgUsEpg = 'https://raw.githubusercontent.com/BuddyChewChew/lg-playlist-generator/main/lg_channels_us.xml';
+  static const String sportsRemoteConfig =
+      'https://raw.githubusercontent.com/Jozeepiano/ABBY-TV/main/abby-tv-config.json';
 
   // Primary API nodes.
   static const String api3 = 'https://api3.aoneroom.com';
