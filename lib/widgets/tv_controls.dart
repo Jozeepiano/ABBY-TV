@@ -49,7 +49,8 @@ class TvExitButton extends StatelessWidget {
   }
 }
 
-/// Directional focus traversal enables Android TV D-pad arrow navigation.
+/// Enables explicit D-pad directional movement across focusable TV controls.
+/// OK/Enter/Select continue to activate the focused button or tile.
 class TvFocusScope extends StatelessWidget {
   const TvFocusScope({super.key, required this.child});
 
@@ -59,7 +60,35 @@ class TvFocusScope extends StatelessWidget {
   Widget build(BuildContext context) {
     return FocusTraversalGroup(
       policy: ReadingOrderTraversalPolicy(),
-      child: child,
+      child: Shortcuts(
+        shortcuts: const <ShortcutActivator, Intent>{
+          SingleActivator(LogicalKeyboardKey.arrowUp): DirectionalFocusIntent(
+            TraversalDirection.up,
+          ),
+          SingleActivator(LogicalKeyboardKey.arrowDown): DirectionalFocusIntent(
+            TraversalDirection.down,
+          ),
+          SingleActivator(LogicalKeyboardKey.arrowLeft): DirectionalFocusIntent(
+            TraversalDirection.left,
+          ),
+          SingleActivator(LogicalKeyboardKey.arrowRight): DirectionalFocusIntent(
+            TraversalDirection.right,
+          ),
+        },
+        child: Actions(
+          actions: <Type, Action<Intent>>{
+            DirectionalFocusIntent:
+                CallbackAction<DirectionalFocusIntent>(
+              onInvoke: (intent) {
+                FocusManager.instance.primaryFocus
+                    ?.focusInDirection(intent.direction);
+                return null;
+              },
+            ),
+          },
+          child: child,
+        ),
+      ),
     );
   }
 }
