@@ -11,7 +11,17 @@ import '../models/channel.dart';
 import '../models/channel_source.dart';
 
 class ChannelRepository {
-  Future<List<Channel>> loadSportsChannels() async {
+  static Future<List<Channel>>? _channelsCache;
+  static Future<List<Channel>>? _sportsCache;
+
+  Future<List<Channel>> loadSportsChannels() {
+    return _sportsCache ??= _loadSportsChannels().catchError((Object error) {
+      _sportsCache = null;
+      throw error;
+    });
+  }
+
+  Future<List<Channel>> _loadSportsChannels() async {
     final playlist = await rootBundle.loadString('assets/sports.m3u');
     final channels = _parseM3u(playlist);
     final guideUrl = await _loadSportsEpgUrl(playlist);
@@ -73,7 +83,16 @@ class ChannelRepository {
     }
   }
 
-  Future<List<Channel>> loadChannels() async {
+  Future<List<Channel>> loadChannels() {
+    return _channelsCache ??= _loadChannels().catchError((Object error) {
+      _channelsCache = null;
+      throw error;
+    });
+  }
+
+  Future<List<Channel>> _loadChannels() async {
+    // Cache the combined catalogue so opening other screens does not redownload
+    // every large playlist or reparse the full programme guide.
     // The curated all-category playlist loads first; later sources fill gaps.
     final remotePlaylists = await _loadRemoteChannelPlaylistUrls();
     final playlists = <String>[
