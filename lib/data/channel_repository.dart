@@ -334,7 +334,7 @@ class ChannelRepository {
 }
 
 
-List<Channel> _parseM3u(String content) {
+List<Channel> _parseM3uInBackground(String content) {
   final lines = const LineSplitter().convert(content);
   final channels = <Channel>[];
   final seenUrls = <String>{};
