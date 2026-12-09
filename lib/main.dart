@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'data/channel_repository.dart';
 import 'models/channel.dart';
 import 'screens/player_screen.dart';
+import 'screens/directory_screen.dart';
 
 void main() => runApp(const EspoirTvApp());
 
@@ -266,13 +267,35 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
     const Text('TV', style: TextStyle(fontSize: 16, color: Color(0xFF8B7CFF), fontWeight: FontWeight.w900, letterSpacing: 1.2)),
   ]);
 
+  Future<void> _openTab(int index) async {
+    if (index == 0) {
+      setState(() => _selectedTab = 0);
+      return;
+    }
+
+    setState(() => _selectedTab = index);
+    final Widget page;
+    if (index == 1) {
+      page = const DirectoryScreen(mode: DirectoryMode.live);
+    } else if (index == 2) {
+      page = const DirectoryScreen(mode: DirectoryMode.categories);
+    } else {
+      page = const DirectoryScreen(mode: DirectoryMode.favorites);
+    }
+
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => page),
+    );
+    if (mounted) setState(() => _selectedTab = 0);
+  }
+
   Widget _navItem(IconData icon, String label, int index) {
     final active = _selectedTab == index;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: InkWell(
         autofocus: index == 0,
-        onTap: () => setState(() => _selectedTab = index),
+        onTap: () => _openTab(index),
         borderRadius: BorderRadius.circular(12),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
@@ -312,7 +335,7 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
             ),
           )
         : IconButton(
-            onPressed: () => setState(() => _selectedTab = 2),
+            onPressed: () => _openTab(1),
             icon: const Icon(Icons.search_rounded),
             tooltip: 'Search',
           ),
@@ -473,7 +496,7 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
 
   Widget _mobileNavigation() => NavigationBar(
     selectedIndex: _selectedTab > 3 ? 3 : _selectedTab,
-    onDestinationSelected: (value) => setState(() => _selectedTab = value),
+    onDestinationSelected: _openTab,
     backgroundColor: const Color(0xFF111A2A),
     destinations: const [
       NavigationDestination(icon: Icon(Icons.home_rounded), label: 'Home'),
