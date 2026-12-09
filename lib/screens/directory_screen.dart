@@ -4,6 +4,7 @@ import '../data/channel_repository.dart';
 import '../models/channel.dart';
 import 'player_screen.dart';
 import 'sports_screen.dart';
+import '../widgets/tv_controls.dart';
 
 enum DirectoryMode { live, categories, favorites }
 
@@ -79,6 +80,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                 MaterialPageRoute(builder: (_) => const SportsScreen()),
               ),
             ),
+          const TvExitButton(compact: true),
         ],
       ),
       body: FutureBuilder<List<Channel>>(
