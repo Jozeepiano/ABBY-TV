@@ -1,4 +1,14 @@
 {
   "version": 1,
-  "sportsEpgUrl": "https://epg.kanya.io/us/guide.xml.gz"
+  "sportsEpgUrl": "https://epg.kanya.io/us/guide.xml.gz",
+  "channelPlaylists": [
+    {
+      "name": "All Categories — Streamline IPTV + Nexonic",
+      "url": "https://raw.githubusercontent.com/Jozeepiano/ESPOIR-TV/fbbdc02908a449c9cbb8acc28927efb55f5b2f50/remote/index-clean.m3u"
+    },
+    {
+      "name": "Doubo Shared Sources",
+      "url": "https://doubo-sources.mawei.workers.dev/v1/subscribe.m3u"
+    }
+  ]
 }
