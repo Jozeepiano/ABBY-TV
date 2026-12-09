@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/channel_repository.dart';
 import '../models/channel.dart';
 import 'player_screen.dart';
+import '../widgets/tv_controls.dart';
 
 class SportsScreen extends StatefulWidget {
   const SportsScreen({super.key});
@@ -29,6 +30,7 @@ class _SportsScreenState extends State<SportsScreen> {
       appBar: AppBar(
         title: const Text('Sports'),
         actions: [
+          const TvExitButton(compact: true),
           Padding(
             padding: const EdgeInsets.only(right: 16),
             child: Center(
