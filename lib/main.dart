@@ -458,7 +458,6 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
       delegate: SliverChildBuilderDelegate(
         (context, index) {
           final channel = channels[index];
-          final channel = channels[index];
           return InkWell(
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlayerScreen(channel: channel))),
             borderRadius: BorderRadius.circular(17),
