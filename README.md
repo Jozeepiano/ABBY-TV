@@ -10,7 +10,8 @@ ESPOIR TV is a Flutter application project for Android phones, Android TV and TV
 - Working Discover, Live TV, Categories and My Library navigation.
 - Dedicated international Sports channels page and Streamfree live-event section.
 - Sports XMLTV guide loaded from a remote JSON configuration, with gzip support and a playlist fallback.
-- Live channel catalogue from the Africa M3U and LG Channels USA playlist.
+- Live channel catalogue from the 6,783-entry deduplicated Streamline IPTV + Nexonic M3U, with the user-supplied Doubo playlist, Africa M3U and LG Channels USA as additional sources.
+- Remote `channelPlaylists` configuration lets the TV source list be updated without rebuilding the APK; duplicate channel names and stream URLs are filtered.
 - LG Channels XMLTV guide matched to playlist `tvg-id` values, with current and next programme labels.
 - Channel catalogue appears without waiting for individual stream probes; playback errors are reported by the player.
 - My Library can bookmark channels during the current app session.
