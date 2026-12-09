@@ -28,10 +28,19 @@ jobs:
       - name: Generate Android project files
         run: flutter create --platforms=android --org com.abbytv --project-name app .
 
-      - name: Set Android application ID and app label
+      - name: Set Android application ID, label and minimum SDK
         run: |
           sed -i "s/applicationId = \"com.abbytv.app\"/applicationId = \"com.abbytv.app\"/" android/app/build.gradle.kts || true
           sed -i 's/android:label="app"/android:label="ABBY TV"/' android/app/src/main/AndroidManifest.xml
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/build.gradle.kts")
+          gradle = path.read_text()
+          default_min_sdk = "minSdk = flutter.minSdkVersion"
+          if default_min_sdk not in gradle:
+              raise SystemExit("Could not locate minSdk in generated Gradle file")
+          path.write_text(gradle.replace(default_min_sdk, "minSdk = 21", 1))
+          PY
 
       - name: Configure internet and Android TV support
         run: |

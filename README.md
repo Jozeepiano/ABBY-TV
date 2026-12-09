@@ -15,6 +15,9 @@ ABBY TV is a Flutter application project for Android phones, Android TV and TV B
 ## Android application ID
 `com.abbytv.app`
 
+## Android version support
+The APK supports Android 5.0 (API 21) and later, including Android 9 TV (API 28).
+
 ## Build an APK
 1. Open the **Actions** tab in this private repository.
 2. Select **Build ABBY TV APK**.
