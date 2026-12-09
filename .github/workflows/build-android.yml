@@ -114,10 +114,10 @@ jobs:
 
           """
           if "val keystoreProperties = java.util.Properties()" not in s:
-              marker = "\\nandroid {"
+              marker = "\nandroid {
               if marker not in s:
                   raise SystemExit("Could not locate android block after plugins in generated Gradle file")
-              s = s.replace(marker, "\\n" + prefix + "android {", 1)
+              s = s.replace(marker, "\n" + prefix + "android {", 1)
           p.write_text(s)
           PY
 
