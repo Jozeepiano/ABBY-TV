@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io' show gzip;
 
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/services.dart' show rootBundle;
 
 import 'package:http/http.dart' as http;
@@ -23,7 +24,7 @@ class ChannelRepository {
 
   Future<List<Channel>> _loadSportsChannels() async {
     final playlist = await rootBundle.loadString('assets/sports.m3u');
-    final channels = _parseM3u(playlist);
+    final channels = await compute(_parseM3uInBackground, playlist);
     final guideUrl = await _loadSportsEpgUrl(playlist);
     final guide = await _loadEpg(sourceUrl: guideUrl);
     return _attachEpg(channels, guide);
@@ -110,7 +111,7 @@ class ChannelRepository {
           headers: const {'Accept': 'audio/x-mpegurl, application/vnd.apple.mpegurl, */*'},
         ).timeout(const Duration(seconds: 45));
         if (response.statusCode < 200 || response.statusCode >= 300) continue;
-        for (final channel in _parseM3u(response.body)) {
+        for (final channel in await compute(_parseM3uInBackground, response.body)) {
           final stream = channel.streamUrl;
           if (stream == null || stream.isEmpty) continue;
           final normalizedName = channel.name.trim().toLowerCase();
@@ -130,75 +131,6 @@ class ChannelRepository {
     return _attachEpg(allChannels, guide);
   }
 
-  List<Channel> _parseM3u(String content) {
-    final lines = const LineSplitter().convert(content);
-    final channels = <Channel>[];
-    final seenUrls = <String>{};
-    String? pendingName;
-    String? pendingGroup;
-    String? pendingLogo;
-    String? pendingTvgId;
-
-    for (final rawLine in lines) {
-      final line = rawLine.trim();
-      if (line.isEmpty) continue;
-
-      if (line.startsWith('#EXTINF:')) {
-        final comma = line.lastIndexOf(',');
-        final metadata = comma >= 0 ? line.substring(0, comma) : line;
-        final displayName = comma >= 0 ? line.substring(comma + 1).trim() : '';
-        final attributes = <String, String>{};
-        final attributePattern = RegExp(r'([\w-]+)="([^"]*)"');
-        for (final match in attributePattern.allMatches(metadata)) {
-          attributes[match.group(1)!.toLowerCase()] = match.group(2)!;
-        }
-
-        pendingName = displayName.isNotEmpty
-            ? displayName
-            : (attributes['tvg-name'] ?? attributes['tvg-id'] ?? 'Unknown channel');
-        pendingGroup = attributes['group-title']?.trim();
-        pendingLogo = attributes['tvg-logo']?.trim();
-        pendingTvgId = attributes['tvg-id']?.trim();
-        continue;
-      }
-
-      if (line.startsWith('#')) continue;
-      if (pendingName == null) continue;
-
-      final uri = Uri.tryParse(line);
-      if (uri == null || !uri.hasScheme ||
-          (uri.scheme != 'http' && uri.scheme != 'https')) {
-        pendingName = null;
-        pendingGroup = null;
-        pendingLogo = null;
-        pendingTvgId = null;
-        continue;
-      }
-
-      if (seenUrls.add(line)) {
-        channels.add(Channel(
-          id: line,
-          name: pendingName!,
-          category: (pendingGroup == null || pendingGroup!.isEmpty)
-              ? 'Other'
-              : pendingGroup!,
-          logoUrl: pendingLogo == null || pendingLogo!.isEmpty
-              ? null
-              : pendingLogo,
-          streamUrl: line,
-          tvgId: pendingTvgId == null || pendingTvgId!.isEmpty ? null : pendingTvgId,
-          isVerified: false,
-        ));
-      }
-
-      pendingName = null;
-      pendingGroup = null;
-      pendingLogo = null;
-      pendingTvgId = null;
-    }
-
-    return channels;
-  }
 
 
   Future<Map<String, List<_EpgProgramme>>> _loadEpg({String? sourceUrl}) async {
@@ -214,61 +146,13 @@ class ChannelRepository {
       final xmlText = (sourceUrl ?? ApiEndpoints.lgUsEpg).toLowerCase().split('?').first.endsWith('.gz')
           ? utf8.decode(gzip.decode(response.bodyBytes))
           : response.body;
-      final document = XmlDocument.parse(xmlText);
-      final programmes = <String, List<_EpgProgramme>>{};
-      for (final node in document.descendants.whereType<XmlElement>()) {
-        if (node.name.local != 'programme') continue;
-        final channelId = node.getAttribute('channel')?.trim();
-        final start = _parseXmltvDate(node.getAttribute('start'));
-        final stop = _parseXmltvDate(node.getAttribute('stop'));
-        final titleElements = node.findElements('title');
-        final title = titleElements.isEmpty ? null : titleElements.first.innerText.trim();
-        if (channelId == null || channelId.isEmpty ||
-            start == null || stop == null || title == null || title.isEmpty) {
-          continue;
-        }
-        programmes.putIfAbsent(channelId, () => <_EpgProgramme>[]).add(
-          _EpgProgramme(start: start, stop: stop, title: title),
-        );
-      }
-      for (final items in programmes.values) {
-        items.sort((a, b) => a.start.compareTo(b.start));
-      }
-      return programmes;
+      return await compute(_parseEpgXmlInBackground, xmlText);
     } catch (_) {
       // EPG is optional: channels remain available when the guide is offline.
       return const {};
     }
   }
 
-  DateTime? _parseXmltvDate(String? value) {
-    if (value == null) return null;
-    final match = RegExp(r'^(\d{14})(?:\s*([+-])(\d{2})(\d{2}))?')
-        .firstMatch(value.trim());
-    if (match == null) return null;
-    final stamp = match.group(1)!;
-    try {
-      var result = DateTime.utc(
-        int.parse(stamp.substring(0, 4)),
-        int.parse(stamp.substring(4, 6)),
-        int.parse(stamp.substring(6, 8)),
-        int.parse(stamp.substring(8, 10)),
-        int.parse(stamp.substring(10, 12)),
-        int.parse(stamp.substring(12, 14)),
-      );
-      final sign = match.group(2);
-      if (sign != null) {
-        final offset = Duration(
-          hours: int.parse(match.group(3)!),
-          minutes: int.parse(match.group(4)!),
-        );
-        result = sign == '+' ? result.subtract(offset) : result.add(offset);
-      }
-      return result;
-    } catch (_) {
-      return null;
-    }
-  }
 
   List<Channel> _attachEpg(
     List<Channel> channels,
@@ -446,6 +330,130 @@ class ChannelRepository {
       }
     }
     return const [];
+  }
+}
+
+
+List<Channel> _parseM3u(String content) {
+  final lines = const LineSplitter().convert(content);
+  final channels = <Channel>[];
+  final seenUrls = <String>{};
+  String? pendingName;
+  String? pendingGroup;
+  String? pendingLogo;
+  String? pendingTvgId;
+
+  for (final rawLine in lines) {
+    final line = rawLine.trim();
+    if (line.isEmpty) continue;
+
+    if (line.startsWith('#EXTINF:')) {
+      final comma = line.lastIndexOf(',');
+      final metadata = comma >= 0 ? line.substring(0, comma) : line;
+      final displayName = comma >= 0 ? line.substring(comma + 1).trim() : '';
+      final attributes = <String, String>{};
+      final attributePattern = RegExp(r'([\w-]+)="([^"]*)"');
+      for (final match in attributePattern.allMatches(metadata)) {
+        attributes[match.group(1)!.toLowerCase()] = match.group(2)!;
+      }
+
+      pendingName = displayName.isNotEmpty
+          ? displayName
+          : (attributes['tvg-name'] ?? attributes['tvg-id'] ?? 'Unknown channel');
+      pendingGroup = attributes['group-title']?.trim();
+      pendingLogo = attributes['tvg-logo']?.trim();
+      pendingTvgId = attributes['tvg-id']?.trim();
+      continue;
+    }
+
+    if (line.startsWith('#')) continue;
+    if (pendingName == null) continue;
+
+    final uri = Uri.tryParse(line);
+    if (uri == null || !uri.hasScheme ||
+        (uri.scheme != 'http' && uri.scheme != 'https')) {
+      pendingName = null;
+      pendingGroup = null;
+      pendingLogo = null;
+      pendingTvgId = null;
+      continue;
+    }
+
+    if (seenUrls.add(line)) {
+      channels.add(Channel(
+        id: line,
+        name: pendingName!,
+        category: (pendingGroup == null || pendingGroup!.isEmpty)
+            ? 'Other'
+            : pendingGroup!,
+        logoUrl: pendingLogo == null || pendingLogo!.isEmpty
+            ? null
+            : pendingLogo,
+        streamUrl: line,
+        tvgId: pendingTvgId == null || pendingTvgId!.isEmpty ? null : pendingTvgId,
+        isVerified: false,
+      ));
+    }
+
+    pendingName = null;
+    pendingGroup = null;
+    pendingLogo = null;
+    pendingTvgId = null;
+  }
+
+  return channels;
+}
+
+Map<String, List<_EpgProgramme>> _parseEpgXmlInBackground(String xmlText) {
+  final document = XmlDocument.parse(xmlText);
+  final programmes = <String, List<_EpgProgramme>>{};
+  for (final node in document.descendants.whereType<XmlElement>()) {
+    if (node.name.local != 'programme') continue;
+    final channelId = node.getAttribute('channel')?.trim();
+    final start = _parseXmltvDateInBackground(node.getAttribute('start'));
+    final stop = _parseXmltvDateInBackground(node.getAttribute('stop'));
+    final titleElements = node.findElements('title');
+    final title = titleElements.isEmpty ? null : titleElements.first.innerText.trim();
+    if (channelId == null || channelId.isEmpty ||
+        start == null || stop == null || title == null || title.isEmpty) {
+      continue;
+    }
+    programmes.putIfAbsent(channelId, () => <_EpgProgramme>[]).add(
+      _EpgProgramme(start: start, stop: stop, title: title),
+    );
+  }
+  for (final items in programmes.values) {
+    items.sort((a, b) => a.start.compareTo(b.start));
+  }
+  return programmes;
+}
+
+DateTime? _parseXmltvDateInBackground(String? value) {
+  if (value == null) return null;
+  final match = RegExp(r'^(\d{14})(?:\s*([+-])(\d{2})(\d{2}))?')
+      .firstMatch(value.trim());
+  if (match == null) return null;
+  final stamp = match.group(1)!;
+  try {
+    var result = DateTime.utc(
+      int.parse(stamp.substring(0, 4)),
+      int.parse(stamp.substring(4, 6)),
+      int.parse(stamp.substring(6, 8)),
+      int.parse(stamp.substring(8, 10)),
+      int.parse(stamp.substring(10, 12)),
+      int.parse(stamp.substring(12, 14)),
+    );
+    final sign = match.group(2);
+    if (sign != null) {
+      final offset = Duration(
+        hours: int.parse(match.group(3)!),
+        minutes: int.parse(match.group(4)!),
+      );
+      result = sign == '+' ? result.subtract(offset) : result.add(offset);
+    }
+    return result;
+  } catch (_) {
+    return null;
   }
 }
 
