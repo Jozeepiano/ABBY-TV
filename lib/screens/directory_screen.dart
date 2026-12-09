@@ -204,6 +204,9 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                                       channel.logoUrl!,
                                       width: 42,
                                       height: 42,
+                                      cacheWidth: 84,
+                                      cacheHeight: 84,
+                                      filterQuality: FilterQuality.low,
                                       fit: BoxFit.contain,
                                       errorBuilder: (_, __, ___) =>
                                           const Icon(Icons.live_tv_rounded),
