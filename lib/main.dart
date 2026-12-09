@@ -4,6 +4,7 @@ import 'data/channel_repository.dart';
 import 'models/channel.dart';
 import 'screens/player_screen.dart';
 import 'screens/directory_screen.dart';
+import 'widgets/tv_controls.dart';
 
 void main() => runApp(const EspoirTvApp());
 
@@ -25,6 +26,7 @@ class EspoirTvApp extends StatelessWidget {
           surface: const Color(0xFF111725),
         ),
       ),
+      builder: (context, child) => TvFocusScope(child: child ?? const SizedBox.shrink()),
       home: const EspoirHomePage(),
     );
   }
@@ -340,6 +342,8 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
             tooltip: 'Search',
           ),
     ),
+    const SizedBox(width: 8),
+    const TvExitButton(compact: true),
   ]);
 
   Widget _hero() => ClipRRect(
