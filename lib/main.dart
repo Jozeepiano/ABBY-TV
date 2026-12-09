@@ -12,7 +12,7 @@ class AbbyTvApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'ABBY TV',
+      title: 'ESPOIR TV',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
@@ -86,7 +86,7 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
                           delegate: SliverChildListDelegate([
                             _topBar(wide),
                             const SizedBox(height: 28),
-                            _hero(wide),
+                            _hero(),
                             const SizedBox(height: 28),
                             _sectionTitle(filtered.length),
                             const SizedBox(height: 16),
@@ -244,7 +244,7 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
         ]),
       ),
       const SizedBox(height: 18),
-      const Text('ABBY TV  •  YOUR WORLD', style: TextStyle(color: Color(0xFF566277), fontSize: 9, letterSpacing: .7)),
+      const Text('ESPOIR TV  •  YOUR WORLD', style: TextStyle(color: Color(0xFF566277), fontSize: 9, letterSpacing: .7)),
     ]),
   );
 
@@ -261,9 +261,9 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
       child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 29),
     ),
     const SizedBox(width: 11),
-    const Text('ABBY', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: 1.4)),
+    const Text('ESPOIR', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: 1.1)),
     const SizedBox(width: 5),
-    const Text('TV', style: TextStyle(fontSize: 19, color: Color(0xFF8B7CFF), fontWeight: FontWeight.w900, letterSpacing: 1.2)),
+    const Text('TV', style: TextStyle(fontSize: 16, color: Color(0xFF8B7CFF), fontWeight: FontWeight.w900, letterSpacing: 1.2)),
   ]);
 
   Widget _navItem(IconData icon, String label, int index) {
@@ -319,46 +319,18 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
     ),
   ]);
 
-  Widget _hero(bool wide) => Container(
-    width: double.infinity,
-    padding: EdgeInsets.all(wide ? 34 : 23),
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(25),
-      gradient: const LinearGradient(
-        begin: Alignment.topLeft, end: Alignment.bottomRight,
-        colors: [Color(0xFF29244F), Color(0xFF191F3A), Color(0xFF101A2B)],
+  Widget _hero() => ClipRRect(
+    borderRadius: BorderRadius.circular(25),
+    child: Semantics(
+      label: 'ESPOIR TV home screen cover',
+      child: AspectRatio(
+        aspectRatio: 16 / 9,
+        child: Image.asset(
+          'assets/branding/espoir_tv_home.png',
+          fit: BoxFit.cover,
+        ),
       ),
-      border: Border.all(color: const Color(0xFF39365F)),
     ),
-    child: Stack(children: [
-      Positioned(right: -18, top: -45,
-        child: Icon(Icons.live_tv_rounded, size: wide ? 205 : 135, color: Colors.white.withOpacity(.055))),
-      ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 570),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(color: const Color(0xFF56E0C0).withOpacity(.12), borderRadius: BorderRadius.circular(30)),
-            child: const Text('YOUR WORLD OF ENTERTAINMENT',
-              style: TextStyle(color: Color(0xFF56E0C0), fontSize: 9, letterSpacing: 1.2, fontWeight: FontWeight.w900)),
-          ),
-          const SizedBox(height: 19),
-          Text('ENTERTAINMENT.\nWITHOUT LIMITS.',
-            style: TextStyle(fontSize: wide ? 37 : 29, height: 1.08, fontWeight: FontWeight.w900, letterSpacing: -.7)),
-          const SizedBox(height: 12),
-          const Text('Discover live television and channels from across the world.',
-            style: TextStyle(color: Color(0xFFB8C1D5), fontSize: 13, height: 1.55)),
-          const SizedBox(height: 20),
-          FilledButton.icon(
-            onPressed: () => setState(() => _selectedTab = 1),
-            icon: const Icon(Icons.play_arrow_rounded, size: 19),
-            label: const Text('Explore live TV'),
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFF8B7CFF), foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 14)),
-          ),
-        ]),
-      ),
-    ]),
   );
 
   Widget _searchSection() => Column(
