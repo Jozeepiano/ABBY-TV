@@ -5,6 +5,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import '../data/channel_repository.dart';
 import '../models/channel.dart';
 import '../models/channel_source.dart';
+import '../widgets/tv_controls.dart';
 
 class PlayerScreen extends StatefulWidget {
   const PlayerScreen({
@@ -205,6 +206,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   ),
               ],
             ),
+          const TvExitButton(compact: true),
         ],
       ),
       body: Column(
