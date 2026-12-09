@@ -64,47 +64,11 @@ class ChannelRepository {
     if (allChannels.isEmpty) {
       throw Exception('Hakuna playlist iliyoweza kupakiwa.');
     }
-    final guideFuture = _loadEpg();
-    final reachable = await _filterReachableChannels(allChannels);
-    final guide = await guideFuture;
-    return _attachEpg(reachable, guide);
-  }
-
-  Future<List<Channel>> _filterReachableChannels(List<Channel> channels) async {
-    final playable = <Channel>[];
-    // Probe multiple streams concurrently so the full guide does not load
-    // eight channels at a time across hundreds of sequential batches.
-    const batchSize = 32;
-    for (var start = 0; start < channels.length; start += batchSize) {
-      final batch = channels.skip(start).take(batchSize);
-      final checks = await Future.wait(batch.map(_isReachable));
-      for (var i = 0; i < checks.length; i++) {
-        if (checks[i]) playable.add(batch.elementAt(i));
-      }
-    }
-    return playable;
-  }
-
-  Future<bool> _isReachable(Channel channel) async {
-    final rawUrl = channel.streamUrl;
-    if (rawUrl == null || rawUrl.isEmpty) return false;
-    final client = http.Client();
-    try {
-      final request = http.Request('GET', Uri.parse(rawUrl))
-        ..headers.addAll(const {
-          'Range': 'bytes=0-1023',
-          'Accept': '*/*',
-          'User-Agent': 'ESPOIR-TV/1.0',
-        });
-      final response = await client.send(request).timeout(const Duration(seconds: 5));
-      final accepted = response.statusCode == 200 || response.statusCode == 206;
-      await response.stream.listen((_) {}).cancel();
-      return accepted;
-    } catch (_) {
-      return false;
-    } finally {
-      client.close();
-    }
+    // Load the guide independently; do not probe every stream before
+    // showing the catalogue. Many providers reject range probes even when
+    // playback works, and sequential probes can delay the first screen.
+    final guide = await _loadEpg();
+    return _attachEpg(allChannels, guide);
   }
 
   List<Channel> _parseM3u(String content) {
