@@ -84,7 +84,7 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
                   return CustomScrollView(
                     slivers: [
                       SliverPadding(
-                        padding: EdgeInsets.fromLTRB(wide ? 36 : 20, 24, wide ? 36 : 20, 28),
+                        padding: EdgeInsets.fromLTRB(wide ? 36 : 20, 24, wide ? 36 : 20, 14),
                         sliver: SliverList(
                           delegate: SliverChildListDelegate([
                             _topBar(wide),
@@ -105,10 +105,20 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
                             else if (snapshot.hasError)
                               _message('Unable to load the channel guide. Please try again.')
                             else if (filtered.isEmpty)
-                              _message('No channels found. Try another search or category.')
-                            else
-                              _channelGrid(filtered, wide),
-                            const SizedBox(height: 30),
+                              _message('No channels found. Try another search or category.'),
+                          ]),
+                        ),
+                      ),
+                      if (snapshot.connectionState == ConnectionState.done &&
+                          !snapshot.hasError && filtered.isNotEmpty)
+                        SliverPadding(
+                          padding: EdgeInsets.symmetric(horizontal: wide ? 36 : 20),
+                          sliver: _channelGridSliver(filtered, wide),
+                        ),
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(wide ? 36 : 20, 30, wide ? 36 : 20, 28),
+                        sliver: SliverList(
+                          delegate: SliverChildListDelegate([
                             _streamfreeSection(wide),
                             if (!wide) ...[
                               const SizedBox(height: 24),
@@ -354,6 +364,8 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
         aspectRatio: 16 / 9,
         child: Image.asset(
           'assets/branding/espoir_tv_home.png',
+          cacheWidth: 1280,
+          cacheHeight: 720,
           fit: BoxFit.cover,
         ),
       ),
@@ -432,17 +444,20 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
     ]),
   );
 
-  Widget _channelGrid(List<Channel> channels, bool wide) => LayoutBuilder(
-    builder: (context, constraints) {
-      final columns = constraints.maxWidth >= 1100 ? 5 : constraints.maxWidth >= 760 ? 4 : constraints.maxWidth >= 500 ? 3 : 2;
-      return GridView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        itemCount: channels.length,
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: columns, crossAxisSpacing: 13, mainAxisSpacing: 13, childAspectRatio: 1.12,
-        ),
-        itemBuilder: (context, index) {
+  SliverGrid _channelGridSliver(List<Channel> channels, bool wide) {
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final availableWidth = screenWidth - (wide ? 230 : 0) - (wide ? 72 : 40);
+    final columns = availableWidth >= 1100 ? 5 : availableWidth >= 760 ? 4 : availableWidth >= 500 ? 3 : 2;
+    return SliverGrid(
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: columns,
+        crossAxisSpacing: 13,
+        mainAxisSpacing: 13,
+        childAspectRatio: 1.12,
+      ),
+      delegate: SliverChildBuilderDelegate(
+        (context, index) {
+          final channel = channels[index];
           final channel = channels[index];
           return InkWell(
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlayerScreen(channel: channel))),
@@ -458,7 +473,7 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
                     decoration: BoxDecoration(color: const Color(0xFF1A2436), borderRadius: BorderRadius.circular(12)),
                     child: channel.logoUrl != null && channel.logoUrl!.isNotEmpty
                       ? ClipRRect(borderRadius: BorderRadius.circular(12),
-                          child: Image.network(channel.logoUrl!, fit: BoxFit.contain,
+                          child: Image.network(channel.logoUrl!, width: 96, height: 64, cacheWidth: 96, cacheHeight: 64, filterQuality: FilterQuality.low, fit: BoxFit.contain,
                             errorBuilder: (_, __, ___) => const Icon(Icons.live_tv_rounded, color: Color(0xFF8B7CFF))))
                       : const Icon(Icons.live_tv_rounded, color: Color(0xFF8B7CFF), size: 22),
                   )),
@@ -494,9 +509,10 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
             ),
           );
         },
-      );
-    },
-  );
+        childCount: channels.length,
+      ),
+    );
+  }
 
   Widget _mobileNavigation() => NavigationBar(
     selectedIndex: _selectedTab > 3 ? 3 : _selectedTab,
