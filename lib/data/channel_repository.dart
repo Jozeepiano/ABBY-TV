@@ -43,30 +43,70 @@ class ChannelRepository {
     return match?.group(1);
   }
 
+  Future<List<String>> _loadRemoteChannelPlaylistUrls() async {
+    try {
+      final response = await http.get(
+        Uri.parse(ApiEndpoints.sportsRemoteConfig),
+        headers: const {'Accept': 'application/json'},
+      ).timeout(const Duration(seconds: 10));
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        return const [];
+      }
+      final config = jsonDecode(response.body);
+      if (config is! Map || config['channelPlaylists'] is! List) {
+        return const [];
+      }
+      final urls = <String>[];
+      for (final item in config['channelPlaylists'] as List) {
+        final value = item is Map
+            ? item['url']?.toString().trim()
+            : item?.toString().trim();
+        final uri = value == null ? null : Uri.tryParse(value);
+        if (uri != null && uri.hasAuthority &&
+            (uri.scheme == 'https' || uri.scheme == 'http')) {
+          urls.add(value!);
+        }
+      }
+      return urls;
+    } catch (_) {
+      return const [];
+    }
+  }
+
   Future<List<Channel>> loadChannels() async {
+    // The curated all-category playlist loads first; later sources fill gaps.
+    final remotePlaylists = await _loadRemoteChannelPlaylistUrls();
     final playlists = <String>[
+      ...remotePlaylists,
       ApiEndpoints.africaPlaylist,
       ApiEndpoints.lgUsPlaylist,
     ];
     final allChannels = <Channel>[];
+    final seenUrls = <String>{};
+    final seenNames = <String>{};
     for (final playlistUrl in playlists) {
       try {
         final response = await http.get(
           Uri.parse(playlistUrl),
           headers: const {'Accept': 'audio/x-mpegurl, application/vnd.apple.mpegurl, */*'},
-        ).timeout(const Duration(seconds: 35));
+        ).timeout(const Duration(seconds: 45));
         if (response.statusCode < 200 || response.statusCode >= 300) continue;
-        allChannels.addAll(_parseM3u(response.body));
+        for (final channel in _parseM3u(response.body)) {
+          final stream = channel.streamUrl;
+          if (stream == null || stream.isEmpty) continue;
+          final normalizedName = channel.name.trim().toLowerCase();
+          if (seenUrls.add(stream) && seenNames.add(normalizedName)) {
+            allChannels.add(channel);
+          }
+        }
       } catch (_) {
-        // Keep other playlist sources available if one provider is unreachable.
+        // Continue loading remaining sources when one provider is offline.
       }
     }
     if (allChannels.isEmpty) {
       throw Exception('Hakuna playlist iliyoweza kupakiwa.');
     }
-    // Load the guide independently; do not probe every stream before
-    // showing the catalogue. Many providers reject range probes even when
-    // playback works, and sequential probes can delay the first screen.
+    // Do not probe every stream before displaying the catalogue.
     final guide = await _loadEpg();
     return _attachEpg(allChannels, guide);
   }
