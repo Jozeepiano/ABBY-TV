@@ -1,6 +1,6 @@
 # Orizon APK Research Notes
 
-> Status: static-analysis notes gathered during the ABBY TV investigation. These are observations and strings found in the APK, not proof that every host or endpoint is currently reachable or functional. Do not treat this document as an API specification for Orizon.
+> Status: static-analysis notes gathered during the ESPOIR TV investigation. These are observations and strings found in the APK, not proof that every host or endpoint is currently reachable or functional. Do not treat this document as an API specification for Orizon.
 
 ## App and test environment
 
@@ -90,7 +90,7 @@ These indicate that some app communication and playback paths may use cryptograp
 - `youtube_cache`
 - `radio_cache`
 
-These names may be useful as design references for ABBY TV, but ABBY TV should use its own schema and data.
+These names may be useful as design references for ESPOIR TV, but ESPOIR TV should use its own schema and data.
 
 ## Previous troubleshooting status
 
@@ -102,10 +102,10 @@ These names may be useful as design references for ABBY TV, but ABBY TV should u
 - Orizon Categories displayed `Category request failed 503`; Live TV displayed `Something went wrong`.
 - The exact request responsible for the 503 was not captured or verified.
 
-## How ABBY TV should use these notes
+## How ESPOIR TV should use these notes
 
 1. Treat these findings as architecture research only.
-2. Build ABBY TV's own backend, database, and API contract.
-3. Use only media streams and provider APIs that ABBY TV is authorized to access.
-4. Test ABBY TV endpoints against our own backend and logs.
+2. Build ESPOIR TV's own backend, database, and API contract.
+3. Use only media streams and provider APIs that ESPOIR TV is authorized to access.
+4. Test ESPOIR TV endpoints against our own backend and logs.
 5. Do not copy Orizon credentials, tokens, private keys, protected stream URLs, or DRM workflows.

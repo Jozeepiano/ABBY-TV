@@ -14,7 +14,7 @@ ESPOIR TV is a Flutter application project for Android phones, Android TV and TV
 - No subscription, payment or paywall code.
 
 ## Android application ID
-`com.abbytv.app`
+`com.espoirtv.app`
 
 ## Android version support
 The APK supports Android 5.0 (API 21) and later, including Android 9 TV (API 28).

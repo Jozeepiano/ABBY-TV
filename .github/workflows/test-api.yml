@@ -1,4 +1,4 @@
-name: Test ABBY TV API
+name: Test ESPOIR TV API
 
 on:
   push:

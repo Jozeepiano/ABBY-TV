@@ -1,4 +1,4 @@
-/// ABBY TV service endpoints collected during the Orizon TV APK analysis.
+/// ESPOIR TV service endpoints collected during the Orizon TV APK analysis.
 /// These are endpoint candidates/configuration, not a guarantee that the
 /// third-party services will authorize this app or return playable streams.
 class ApiEndpoints {

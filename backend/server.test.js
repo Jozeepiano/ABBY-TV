@@ -13,7 +13,7 @@ test("GET /api/health returns healthy JSON", async () => {
 
     assert.equal(response.status, 200);
     assert.equal(body.success, true);
-    assert.equal(body.service, "ABBY TV API");
+    assert.equal(body.service, "ESPOIR TV API");
     assert.equal(body.status, "healthy");
   } finally {
     await new Promise((resolve, reject) =>

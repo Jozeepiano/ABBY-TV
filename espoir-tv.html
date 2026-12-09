@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>ABBY TV</title>
+<html lang="en"><head><meta charset="utf-8"><title>ESPOIR TV</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 :root{--bg:#05060a;--s1:#10121a;--s2:#1b1e2b;--pri:#2f6bff;--sec:#8b5cf6;--mu:#9aa1b5;--r:14px;color-scheme:dark}
@@ -108,8 +108,8 @@ const ALL=[...DATA.channels,...DATA.movies,...DATA.shows],byId=id=>ALL.find(x=>x
 /* ============ 2. SERVICES: favorites, settings, search, storage ============ */
 const Favs={s:new Set(),has(id){return this.s.has(id)},toggle(id){this.s.has(id)?this.s.delete(id):this.s.add(id);store.save()}};
 const Cfg={accent:0,lang:0,autoplay:0,quality:0,subs:0,subsize:0};let Hist=[],Recent=[];
-const store={load(){try{const d=JSON.parse(localStorage.getItem('abbytv')||'{}');Favs.s=new Set(d.f||[]);Hist=d.h||[];Recent=d.r||[];Object.assign(Cfg,d.c||{})}catch(e){}},
- save(){try{localStorage.setItem('abbytv',JSON.stringify({f:[...Favs.s],h:Hist,r:Recent,c:Cfg}))}catch(e){}}};
+const store={load(){try{const d=JSON.parse(localStorage.getItem('espoirtv')||'{}');Favs.s=new Set(d.f||[]);Hist=d.h||[];Recent=d.r||[];Object.assign(Cfg,d.c||{})}catch(e){}},
+ save(){try{localStorage.setItem('espoirtv',JSON.stringify({f:[...Favs.s],h:Hist,r:Recent,c:Cfg}))}catch(e){}}};
 const Search={run(q,f){q=q.toLowerCase().trim();return ALL.filter(x=>(f=='all'||x.type==f)&&(x.title.toLowerCase().includes(q)||x.genres.some(g=>g.toLowerCase().includes(q))))}};
 
 /* ============ 3. PLAYER INTERFACE (swap DemoAdapter for an ExoPlayer/Media3 bridge) ============ */
@@ -156,7 +156,7 @@ const info=c=>c?`<div class=art style="${art(c)};aspect-ratio:16/9"><span class=
 /* ============ 5. SCREENS ============ */
 const S={lim:48,route:'home',arg:null,stack:[],q:'',sf:'all',lc:'All',lco:'All',mg:'All',season:1,sel:null};
 const V={
- home(){const f=byId('m1');return`<div class=brand><span class=wm>ABBY</span><span class=tvb>TV</span><small>Premium international television</small></div><section class=hero style="${heroBg(f)}"><div class=hc><span class=tag>FEATURED FILM</span><h1>${f.title}</h1><p class=mu>${f.year} · ${f.genres.join(' / ')} · ★ ${f.rating} · ${f.min} min</p><p>${f.desc}</p><div class=row>${btn('play',f.id,'▶ Play','p')}${btn('open',f.id,'More info')}</div></div></section>`
+ home(){const f=byId('m1');return`<div class=brand><span class=wm>ESPOIR</span><span class=tvb>TV</span><small>Premium international television</small></div><section class=hero style="${heroBg(f)}"><div class=hc><span class=tag>FEATURED FILM</span><h1>${f.title}</h1><p class=mu>${f.year} · ${f.genres.join(' / ')} · ★ ${f.rating} · ${f.min} min</p><p>${f.desc}</p><div class=row>${btn('play',f.id,'▶ Play','p')}${btn('open',f.id,'More info')}</div></div></section>`
   +`<h2>Continue Watching</h2><div class=rail>${DATA.continue.map(([id,p])=>card(byId(id),p)).join('')}</div>`
   +DATA.rails.map(r=>R(r.t,ALL.filter(x=>(!r.type||x.type==r.type)&&x.tags&&x.tags.includes(r.tag)))).join('')},
  live(){const L=DATA.channels.filter(c=>(S.lc=='All'||c.cat==S.lc)&&(S.lco=='All'||c.co==S.lco)),sel=L.find(c=>c.id==S.sel)||L[0];
@@ -173,14 +173,14 @@ const V={
   +`<div class=split><div><div class=q>${esc(S.q)||'<span class=mu>Type to search</span>'}</div><div class=kb>${keys}</div></div><div>`
   +(S.q?(rs.length?grid(rs):'<p class=mu>No results for this search. Try another word or filter.</p>'):`<h2>Suggestions</h2>${'<div class=chips>'+DATA.suggestions.map(s=>`<button class=chip data-f data-a=hist data-v="${s}">${s}</button>`).join('')+'</div>'}<h2>Recent searches</h2>${Hist.length?'<div class=chips>'+Hist.map(s=>`<button class=chip data-f data-a=hist data-v="${s}">${s}</button>`).join('')+'</div>':'<p class=mu>Your searches will appear here.</p>'}`)+'</div></div>'},
  settings(){let sec='';return`<h1>Settings</h1>`+DATA.settings.map(s=>{const h=s.sec!=sec?`<h2>${sec=s.sec}</h2>`:'';return h+`<button class=set data-f data-a=cfg data-id="${s.k}"><span>${s.label}</span><span class=mu>${s.opts[Cfg[s.k]]} ›</span></button>`}).join('')
-  +`<h2>About ABBY TV</h2><div class=set><span>Version</span><span class=mu>1.0.0 · frontend preview</span></div><div class=set><span>Content</span><span class=mu>Channels: your M3U files · films and shows: samples</span></div><div class=set><span>Target</span><span class=mu>Android TV 9+ · 1080p · D-pad</span></div>`},
+  +`<h2>About ESPOIR TV</h2><div class=set><span>Version</span><span class=mu>1.0.0 · frontend preview</span></div><div class=set><span>Content</span><span class=mu>Channels: your M3U files · films and shows: samples</span></div><div class=set><span>Target</span><span class=mu>Android TV 9+ · 1080p · D-pad</span></div>`},
  detail(id){const x=byId(id),sim=ALL.filter(y=>y.type==x.type&&y.id!=id&&y.genres.some(g=>x.genres.includes(g))).slice(0,8),show=x.type=='show',sn=x.seasons&&x.seasons[S.season-1];
   return`<section class=hero style="${heroBg(x)}"><div class=hc><span class=tag>${show?'TV SHOW':'MOVIE'}</span><h1>${x.title}</h1><p class=mu>${x.year} · ${x.genres.join(' / ')} · ★ ${x.rating} · ${show?x.seasons.length+' seasons':x.min+' min'}</p><p>${x.desc}</p><div class=row>${btn('play',id,show?'▶ Play S1 E1':'▶ Play','p',show?'1-1':'')}${btn('fav',id,Favs.has(id)?'♥ In Favorites':'♡ Add to Favorites')}</div></div></section>`
   +(show?`<h2>Seasons</h2>`+chips('season',x.seasons.map(s=>[s.n,'Season '+s.n]),S.season)+`<div>${sn.eps.map(e=>`<button class=ep data-f data-a=play data-id="${id}" data-v="${sn.n}-${e.n}"><span>${e.n}. ${e.t}</span><span class=mu>${e.min} min</span></button>`).join('')}</div>`:'')+R('Similar',sim)}
 };
 
 /* ============ 6. NAVIGATION, FOCUS, ACTIONS ============ */
-function renderNav(){$('#nav').innerHTML=`<div class=logo><b>A</b><span>ABBY TV</span></div>`+DATA.nav.map(n=>`<button class="ni ${S.route==n[0]?'on':''}" data-f data-a=nav data-id="${n[0]}"><svg viewBox="0 0 24 24"><path d="${n[1]}"/></svg><span>${n[2][Cfg.lang]}</span></button>`).join('')}
+function renderNav(){$('#nav').innerHTML=`<div class=logo><b>E</b><span>ESPOIR TV</span></div>`+DATA.nav.map(n=>`<button class="ni ${S.route==n[0]?'on':''}" data-f data-a=nav data-id="${n[0]}"><svg viewBox="0 0 24 24"><path d="${n[1]}"/></svg><span>${n[2][Cfg.lang]}</span></button>`).join('')}
 let lastRoute;
 function render(first){const v=$('#view'),els=()=>[...v.querySelectorAll('[data-f]')],i=els().indexOf(document.activeElement);
  v.innerHTML=V[S.route](S.arg);if(lastRoute!=S.route+S.arg){v.scrollTop=0;lastRoute=S.route+S.arg}

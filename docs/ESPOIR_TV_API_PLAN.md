@@ -1,10 +1,10 @@
-# ABBY TV Backend API — Initial Plan
+# ESPOIR TV Backend API — Initial Plan
 
 > Status: planning document. No production backend endpoints are implemented by this document alone. The API contract must be aligned with the actual framework and database already used in this repository before implementation.
 
 ## Goals
 
-Build an independent backend for ABBY TV so the Android/TV client can load categories, live channels, movies, radio, and user favourites without relying on Orizon's private services.
+Build an independent backend for ESPOIR TV so the Android/TV client can load categories, live channels, movies, radio, and user favourites without relying on Orizon's private services.
 
 ## Proposed resource groups
 
@@ -20,7 +20,7 @@ Build an independent backend for ABBY TV so the Android/TV client can load categ
 | Add favourite | `PUT /api/me/favourites/{type}/{itemId}` | Add a favourite |
 | Remove favourite | `DELETE /api/me/favourites/{type}/{itemId}` | Remove a favourite |
 
-These are proposed ABBY TV routes, not existing deployed endpoints.
+These are proposed ESPOIR TV routes, not existing deployed endpoints.
 
 ## Initial response conventions
 

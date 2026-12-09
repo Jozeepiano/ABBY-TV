@@ -59,7 +59,7 @@ class ChannelRepository {
         ..headers.addAll(const {
           'Range': 'bytes=0-1023',
           'Accept': '*/*',
-          'User-Agent': 'ABBY-TV/1.0',
+          'User-Agent': 'ESPOIR-TV/1.0',
         });
       final response = await client.send(request).timeout(const Duration(seconds: 5));
       final accepted = response.statusCode == 200 || response.statusCode == 206;

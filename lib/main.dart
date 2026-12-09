@@ -4,10 +4,10 @@ import 'data/channel_repository.dart';
 import 'models/channel.dart';
 import 'screens/player_screen.dart';
 
-void main() => runApp(const AbbyTvApp());
+void main() => runApp(const EspoirTvApp());
 
-class AbbyTvApp extends StatelessWidget {
-  const AbbyTvApp({super.key});
+class EspoirTvApp extends StatelessWidget {
+  const EspoirTvApp({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -24,19 +24,19 @@ class AbbyTvApp extends StatelessWidget {
           surface: const Color(0xFF111725),
         ),
       ),
-      home: const AbbyHomePage(),
+      home: const EspoirHomePage(),
     );
   }
 }
 
-class AbbyHomePage extends StatefulWidget {
-  const AbbyHomePage({super.key});
+class EspoirHomePage extends StatefulWidget {
+  const EspoirHomePage({super.key});
 
   @override
-  State<AbbyHomePage> createState() => _AbbyHomePageState();
+  State<EspoirHomePage> createState() => _EspoirHomePageState();
 }
 
-class _AbbyHomePageState extends State<AbbyHomePage> {
+class _EspoirHomePageState extends State<EspoirHomePage> {
   final _repository = ChannelRepository();
   final _searchController = TextEditingController();
   int _selectedTab = 0;

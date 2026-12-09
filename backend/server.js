@@ -11,7 +11,7 @@ export function createApp() {
       res.writeHead(200);
       res.end(JSON.stringify({
         success: true,
-        service: "ABBY TV API",
+        service: "ESPOIR TV API",
         status: "healthy"
       }));
       return;
@@ -36,6 +36,6 @@ if (isMain) {
   const app = createApp();
 
   app.listen(port, "0.0.0.0", () => {
-    console.log(`ABBY TV API listening on port ${port}`);
+    console.log(`ESPOIR TV API listening on port ${port}`);
   });
 }

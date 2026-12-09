@@ -26,11 +26,10 @@ jobs:
           cache: true
 
       - name: Generate Android project files
-        run: flutter create --platforms=android --org com.abbytv --project-name app .
+        run: flutter create --platforms=android --org com.espoirtv --project-name app .
 
       - name: Set Android application ID, label and minimum SDK
         run: |
-          sed -i "s/applicationId = \"com.abbytv.app\"/applicationId = \"com.abbytv.app\"/" android/app/build.gradle.kts || true
           sed -i 's/android:label="app"/android:label="ESPOIR TV"/' android/app/src/main/AndroidManifest.xml
           python3 - <<'PY'
           from pathlib import Path
