@@ -1,6 +1,9 @@
 name: Build ESPOIR TV APK
 
 on:
+  push:
+    branches:
+      - espoir-tv-integration
   workflow_dispatch:
     inputs:
       mode:
