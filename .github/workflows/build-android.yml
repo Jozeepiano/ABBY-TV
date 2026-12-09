@@ -3,7 +3,7 @@ name: Build ESPOIR TV APK
 on:
   push:
     branches:
-      - espoir-tv-integration
+      - espoir-tv-build
   workflow_dispatch:
     inputs:
       mode:
@@ -86,7 +86,7 @@ jobs:
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
       - name: Build release APK
-        if: inputs.mode == 'build'
+        if: inputs.mode == 'build' || github.event_name == 'push'
         run: flutter build apk --release
 
       - name: Upload APK
