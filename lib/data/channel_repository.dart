@@ -74,8 +74,7 @@ class ChannelRepository {
   }
 
   Future<List<Channel>> loadChannels() async {
-    // Load the full all-category catalogue first so its curated, deduplicated
-    // streams take priority over regional and legacy source duplicates.
+    // The curated all-category playlist loads first; later sources fill gaps.
     final remotePlaylists = await _loadRemoteChannelPlaylistUrls();
     final playlists = <String>[
       ...remotePlaylists,
@@ -95,9 +94,22 @@ class ChannelRepository {
         for (final channel in _parseM3u(response.body)) {
           final stream = channel.streamUrl;
           if (stream == null || stream.isEmpty) continue;
-          final normalizedName = channel.name
-              .replaceAll(
-                RegExp(r'\\s*\\((?:[0-9]{3,4}p|HD|SD|FHD|UHD)\\)\\s*
+          final normalizedName = channel.name.trim().toLowerCase();
+          if (seenUrls.add(stream) && seenNames.add(normalizedName)) {
+            allChannels.add(channel);
+          }
+        }
+      } catch (_) {
+        // Continue loading remaining sources when one provider is offline.
+      }
+    }
+    if (allChannels.isEmpty) {
+      throw Exception('Hakuna playlist iliyoweza kupakiwa.');
+    }
+    // Do not probe every stream before displaying the catalogue.
+    final guide = await _loadEpg();
+    return _attachEpg(allChannels, guide);
+  }
 
   List<Channel> _parseM3u(String content) {
     final lines = const LineSplitter().convert(content);
