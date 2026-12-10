@@ -84,6 +84,11 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
     ).hasMatch(text);
   }
 
+  bool _isSportsChannel(Channel channel) => RegExp(
+    r'\bsports?\b',
+    caseSensitive: false,
+  ).hasMatch(channel.category);
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -157,7 +162,11 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                 ? _isMovieChannel(channel)
                 : widget.mode == DirectoryMode.series
                     ? _isSeriesChannel(channel)
-                    : true;
+                    : widget.mode == DirectoryMode.live && widget.category == null
+                        ? !_isMovieChannel(channel) &&
+                            !_isSeriesChannel(channel) &&
+                            !_isSportsChannel(channel)
+                        : true;
             final query = _search.toLowerCase();
             final matchesSearch = channel.name.toLowerCase().contains(query) ||
                 channel.category.toLowerCase().contains(query);
