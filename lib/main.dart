@@ -165,9 +165,9 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
           ],
           _navItem(Icons.grid_view_rounded, 'Discover', 0, showLabel: _sidebarExpanded),
           _navItem(Icons.live_tv_rounded, 'Live TV', 1, showLabel: _sidebarExpanded),
-          _navItem(Icons.sports_soccer_rounded, 'Sports', 2, showLabel: _sidebarExpanded),
-          _navItem(Icons.movie_creation_outlined, 'Movies', 3, showLabel: _sidebarExpanded),
-          _navItem(Icons.video_library_outlined, 'Series', 4, showLabel: _sidebarExpanded),
+          _navItem(Icons.movie_creation_outlined, 'Movies', 2, showLabel: _sidebarExpanded),
+          _navItem(Icons.video_library_outlined, 'Series', 3, showLabel: _sidebarExpanded),
+          _navItem(Icons.sports_soccer_rounded, 'Sports', 4, showLabel: _sidebarExpanded),
           _navItem(Icons.explore_outlined, 'Categories', 5, showLabel: _sidebarExpanded),
           _navItem(Icons.bookmark_border_rounded, 'My Library', 6, showLabel: _sidebarExpanded),
           const Spacer(),
@@ -228,13 +228,13 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
         page = const DirectoryScreen(mode: DirectoryMode.live);
         break;
       case 2:
-        page = const SportsScreen();
-        break;
-      case 3:
         page = const DirectoryScreen(mode: DirectoryMode.movies);
         break;
-      case 4:
+      case 3:
         page = const DirectoryScreen(mode: DirectoryMode.series);
+        break;
+      case 4:
+        page = const SportsScreen();
         break;
       case 5:
         page = const DirectoryScreen(mode: DirectoryMode.categories);
