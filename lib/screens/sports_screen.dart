@@ -16,6 +16,8 @@ class _SportsScreenState extends State<SportsScreen> {
   final ChannelRepository _repository = ChannelRepository();
   final TextEditingController _searchController = TextEditingController();
   late final Future<List<Channel>> _sportsFuture = _repository.loadSportsChannels();
+  late final Future<List<Map<String, dynamic>>> _streamfreeFuture =
+      _repository.loadStreamfreeStreams();
   String _search = '';
 
   @override
@@ -23,6 +25,102 @@ class _SportsScreenState extends State<SportsScreen> {
     _searchController.dispose();
     super.dispose();
   }
+
+  Widget _liveEvents() => FutureBuilder<List<Map<String, dynamic>>>(
+    future: _streamfreeFuture,
+    builder: (context, snapshot) {
+      final events = snapshot.data ?? const <Map<String, dynamic>>[];
+      if (snapshot.connectionState == ConnectionState.waiting || events.isEmpty) {
+        return const SizedBox.shrink();
+      }
+      return SizedBox(
+        height: 154,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 12, 20, 10),
+              child: Row(children: [
+                Icon(Icons.bolt_rounded, color: Color(0xFF42CDBB), size: 20),
+                SizedBox(width: 8),
+                Text('LIVE SPORTS EVENTS',
+                  style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: .8)),
+              ]),
+            ),
+            Expanded(
+              child: ListView.separated(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                scrollDirection: Axis.horizontal,
+                itemCount: events.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 10),
+                itemBuilder: (context, index) {
+                  final event = events[index];
+                  final category = (event['category'] ?? '').toString();
+                  final key = (event['stream_key'] ?? event['key'] ?? '').toString();
+                  final title = (event['name'] ?? event['title'] ??
+                    [event['team1'], event['team2']]
+                      .where((value) => value != null && value.toString().isNotEmpty)
+                      .join(' vs ')).toString();
+                  final league = (event['league'] ?? category).toString();
+                  final timestamp = event['match_timestamp']?.toString();
+                  final enabled = category.isNotEmpty && key.isNotEmpty;
+                  return SizedBox(
+                    width: 260,
+                    child: Card(
+                      color: const Color(0xFF111725),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: !enabled ? null : () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => PlayerScreen(
+                            channel: Channel(
+                              id: key,
+                              name: title.isEmpty ? 'Live sports event' : title,
+                              category: league,
+                            ),
+                            streamfreeCategory: category,
+                            streamfreeKey: key,
+                            matchTimestamp: timestamp,
+                          )),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(13),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(children: [
+                                const Icon(Icons.sports_soccer_rounded,
+                                  color: Color(0xFF42CDBB), size: 18),
+                                const SizedBox(width: 7),
+                                Expanded(child: Text(league,
+                                  maxLines: 1, overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(color: Color(0xFF42CDBB),
+                                    fontSize: 10, fontWeight: FontWeight.w800))),
+                                if (event['viewers'] != null)
+                                  Text('${event['viewers']} watching',
+                                    style: const TextStyle(color: Color(0xFF91A0B4), fontSize: 9)),
+                              ]),
+                              const Spacer(),
+                              Text(title.isEmpty ? 'Live match' : title,
+                                maxLines: 2, overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                              const SizedBox(height: 7),
+                              Text(enabled ? '▶  PLAY LIVE' : 'SOURCE UNAVAILABLE',
+                                style: TextStyle(color: enabled ? const Color(0xFF42CDBB) : Colors.orangeAccent,
+                                  fontSize: 9, fontWeight: FontWeight.w900)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -60,6 +158,7 @@ class _SportsScreenState extends State<SportsScreen> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              _liveEvents(),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
                 child: TextField(
@@ -89,7 +188,7 @@ class _SportsScreenState extends State<SportsScreen> {
                   children: [
                     const Icon(Icons.sports, color: Color(0xFF42CDBB)),
                     const SizedBox(width: 9),
-                    const Text('INTERNATIONAL SPORTS',
+                    const Text('INTERNATIONAL SPORTS CHANNELS',
                       style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: .8)),
                     const Spacer(),
                     Text('${filtered.length} channels',
