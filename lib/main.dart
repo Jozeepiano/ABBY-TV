@@ -4,6 +4,7 @@ import 'data/channel_repository.dart';
 import 'models/channel.dart';
 import 'screens/player_screen.dart';
 import 'screens/directory_screen.dart';
+import 'screens/sports_screen.dart';
 import 'widgets/tv_controls.dart';
 
 void main() => runApp(const EspoirTvApp());
@@ -43,16 +44,15 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
   final _repository = ChannelRepository();
   final _searchController = TextEditingController();
   int _selectedTab = 0;
+  bool _sidebarExpanded = false;
   String _search = '';
   String _selectedCategory = 'All';
   late final Future<List<Channel>> _channelsFuture;
-  late final Future<List<Map<String, dynamic>>> _streamfreeFuture;
 
   @override
   void initState() {
     super.initState();
     _channelsFuture = _repository.loadChannels();
-    _streamfreeFuture = _repository.loadStreamfreeStreams();
   }
 
   @override
@@ -119,7 +119,6 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
                         padding: EdgeInsets.fromLTRB(wide ? 36 : 20, 30, wide ? 36 : 20, 28),
                         sliver: SliverList(
                           delegate: SliverChildListDelegate([
-                            _streamfreeSection(wide),
                             if (!wide) ...[
                               const SizedBox(height: 24),
                               _mobileNavigation(),
@@ -138,146 +137,83 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
     );
   }
 
-  Widget _streamfreeSection(bool wide) => FutureBuilder<List<Map<String, dynamic>>>(
-    future: _streamfreeFuture,
-    builder: (context, snapshot) {
-      final events = snapshot.data ?? const <Map<String, dynamic>>[];
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(children: [
-            const Text('LIVE SPORTS', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-            const SizedBox(width: 10),
-            const Icon(Icons.circle, color: Color(0xFFE85D5D), size: 9),
-            const Spacer(),
-            Text(snapshot.connectionState == ConnectionState.waiting
-                ? 'Loading events…' : '${events.length} events',
-              style: const TextStyle(color: Color(0xFF91A0B4), fontSize: 12)),
-          ]),
-          const SizedBox(height: 8),
-          const Text('Follow the action and open available live events.',
-            style: TextStyle(color: Color(0xFF91A0B4), fontSize: 12)),
-          const SizedBox(height: 14),
-          if (snapshot.connectionState == ConnectionState.waiting)
-            const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator()))
-          else if (snapshot.hasError)
-            _message('Streamfree haipatikani kwa sasa: ${snapshot.error}')
-          else if (events.isEmpty)
-            _message('No live events are available right now.')
-          else
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: events.map((event) {
-                final category = (event['category'] ?? '').toString();
-                final key = (event['stream_key'] ?? event['key'] ?? '').toString();
-                final title = (event['name'] ?? event['title'] ??
-                    [event['team1'], event['team2']].where((v) => v != null && v.toString().isNotEmpty).join(' vs ')).toString();
-                final timestamp = event['match_timestamp']?.toString();
-                final league = (event['league'] ?? category).toString();
-                final enabled = category.isNotEmpty && key.isNotEmpty;
-                return SizedBox(
-                  width: wide ? 250 : 215,
-                  child: InkWell(
-                    onTap: !enabled ? null : () {
-                      Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlayerScreen(
-                        channel: Channel(id: key, name: title.isEmpty ? 'Streamfree Live' : title,
-                          category: league),
-                        streamfreeCategory: category,
-                        streamfreeKey: key,
-                        matchTimestamp: timestamp,
-                      )));
-                    },
-                    borderRadius: BorderRadius.circular(16),
-                    child: Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF101827),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: const Color(0xFF26364D)),
-                      ),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Row(children: [
-                          const Icon(Icons.sports_soccer_rounded, color: Color(0xFF42CDBB), size: 22),
-                          const SizedBox(width: 8),
-                          Expanded(child: Text(league, maxLines: 1, overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: Color(0xFF42CDBB), fontSize: 11, fontWeight: FontWeight.w700))),
-                          if (event['viewers'] != null)
-                            Text('${event['viewers']} watching', style: const TextStyle(color: Color(0xFF91A0B4), fontSize: 9)),
-                        ]),
-                        const SizedBox(height: 13),
-                        Text(title.isEmpty ? 'Live match' : title, maxLines: 2, overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-                        const SizedBox(height: 12),
-                        Row(children: [
-                          Icon(enabled ? Icons.play_circle_fill_rounded : Icons.info_outline,
-                            color: enabled ? const Color(0xFF42CDBB) : Colors.orangeAccent, size: 18),
-                          const SizedBox(width: 7),
-                          Text(enabled ? 'PLAY LIVE' : 'SOURCE DATA INCOMPLETE',
-                            style: TextStyle(color: enabled ? const Color(0xFF42CDBB) : Colors.orangeAccent,
-                              fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: .5)),
-                        ]),
-                      ]),
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
-        ],
-      );
+    Widget _sideNavigation() => Focus(
+    onFocusChange: (focused) {
+      if (_sidebarExpanded != focused) setState(() => _sidebarExpanded = focused);
     },
-  );
-
-  Widget _sideNavigation() => Container(
-    width: 230,
-    padding: const EdgeInsets.fromLTRB(22, 28, 16, 20),
-    decoration: const BoxDecoration(
-      color: Color(0xFF0C111D),
-      border: Border(right: BorderSide(color: Color(0xFF202B3D))),
-    ),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _brand(),
-      const SizedBox(height: 48),
-      const Text('MENU', style: TextStyle(color: Color(0xFF8290A6), fontSize: 10, letterSpacing: 1.8, fontWeight: FontWeight.w800)),
-      const SizedBox(height: 16),
-      _navItem(Icons.grid_view_rounded, 'Discover', 0),
-      _navItem(Icons.live_tv_rounded, 'Live TV', 1),
-      _navItem(Icons.explore_outlined, 'Categories', 2),
-      _navItem(Icons.bookmark_border_rounded, 'My Library', 3),
-      const Spacer(),
-      Container(
-        padding: const EdgeInsets.all(15),
-        decoration: BoxDecoration(color: const Color(0xFF141C2B), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFF29354A))),
-        child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(Icons.public_rounded, color: Color(0xFF8B7CFF), size: 22),
-          SizedBox(height: 12),
-          Text('Entertainment without borders.', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, height: 1.4)),
-          SizedBox(height: 5),
-          Text('Discover more. Watch anywhere.', style: TextStyle(color: Color(0xFF8D9AAF), fontSize: 10)),
+    child: MouseRegion(
+      onEnter: (_) => setState(() => _sidebarExpanded = true),
+      onExit: (_) => setState(() => _sidebarExpanded = false),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOut,
+        width: _sidebarExpanded ? 220 : 76,
+        padding: EdgeInsets.fromLTRB(_sidebarExpanded ? 18 : 12, 24, 12, 18),
+        decoration: const BoxDecoration(
+          color: Color(0xFF0C111D),
+          border: Border(right: BorderSide(color: Color(0xFF202B3D))),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _brand(compact: !_sidebarExpanded),
+          SizedBox(height: _sidebarExpanded ? 34 : 28),
+          if (_sidebarExpanded) ...[
+            const Padding(
+              padding: EdgeInsets.only(left: 10),
+              child: Text('MENU', style: TextStyle(color: Color(0xFF8290A6), fontSize: 10, letterSpacing: 1.8, fontWeight: FontWeight.w800)),
+            ),
+            const SizedBox(height: 12),
+          ],
+          _navItem(Icons.grid_view_rounded, 'Discover', 0, showLabel: _sidebarExpanded),
+          _navItem(Icons.live_tv_rounded, 'Live TV', 1, showLabel: _sidebarExpanded),
+          _navItem(Icons.sports_soccer_rounded, 'Sports', 2, showLabel: _sidebarExpanded),
+          _navItem(Icons.movie_creation_outlined, 'Movies', 3, showLabel: _sidebarExpanded),
+          _navItem(Icons.video_library_outlined, 'Series', 4, showLabel: _sidebarExpanded),
+          _navItem(Icons.explore_outlined, 'Categories', 5, showLabel: _sidebarExpanded),
+          _navItem(Icons.bookmark_border_rounded, 'My Library', 6, showLabel: _sidebarExpanded),
+          const Spacer(),
+          if (_sidebarExpanded) ...[
+            Container(
+              padding: const EdgeInsets.all(13),
+              decoration: BoxDecoration(color: const Color(0xFF141C2B), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFF29354A))),
+              child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Icon(Icons.public_rounded, color: Color(0xFF8B7CFF), size: 22),
+                SizedBox(height: 10),
+                Text('Entertainment without borders.', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, height: 1.4)),
+                SizedBox(height: 5),
+                Text('Discover more. Watch anywhere.', style: TextStyle(color: Color(0xFF8D9AAF), fontSize: 9)),
+              ]),
+            ),
+            const SizedBox(height: 14),
+            const Text('ESPOIR TV  •  YOUR WORLD', style: TextStyle(color: Color(0xFF566277), fontSize: 8, letterSpacing: .5)),
+          ] else
+            const Center(child: Icon(Icons.public_rounded, color: Color(0xFF8B7CFF), size: 20)),
         ]),
       ),
-      const SizedBox(height: 18),
-      const Text('ESPOIR TV  •  YOUR WORLD', style: TextStyle(color: Color(0xFF566277), fontSize: 9, letterSpacing: .7)),
-    ]),
+    ),
   );
 
-  Widget _brand() => Row(children: [
-    Container(
-      width: 40, height: 40,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(13),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft, end: Alignment.bottomRight,
-          colors: [Color(0xFF8B7CFF), Color(0xFF4FBAE8)],
+  Widget _brand({bool compact = false}) => Row(
+    mainAxisAlignment: compact ? MainAxisAlignment.center : MainAxisAlignment.start,
+    children: [
+      Container(
+        width: 40, height: 40,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(13),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft, end: Alignment.bottomRight,
+            colors: [Color(0xFF8B7CFF), Color(0xFF4FBAE8)],
+          ),
         ),
+        child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 29),
       ),
-      child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 29),
-    ),
-    const SizedBox(width: 11),
-    const Text('ESPOIR', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: 1.1)),
-    const SizedBox(width: 5),
-    const Text('TV', style: TextStyle(fontSize: 16, color: Color(0xFF8B7CFF), fontWeight: FontWeight.w900, letterSpacing: 1.2)),
-  ]);
+      if (!compact) ...[
+        const SizedBox(width: 11),
+        const Text('ESPOIR', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: 1.1)),
+        const SizedBox(width: 5),
+        const Text('TV', style: TextStyle(fontSize: 16, color: Color(0xFF8B7CFF), fontWeight: FontWeight.w900, letterSpacing: 1.2)),
+      ],
+    ],
+  );
 
   Future<void> _openTab(int index) async {
     if (index == 0) {
@@ -287,39 +223,59 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
 
     setState(() => _selectedTab = index);
     final Widget page;
-    if (index == 1) {
-      page = const DirectoryScreen(mode: DirectoryMode.live);
-    } else if (index == 2) {
-      page = const DirectoryScreen(mode: DirectoryMode.categories);
-    } else {
-      page = const DirectoryScreen(mode: DirectoryMode.favorites);
+    switch (index) {
+      case 1:
+        page = const DirectoryScreen(mode: DirectoryMode.live);
+        break;
+      case 2:
+        page = const SportsScreen();
+        break;
+      case 3:
+        page = const DirectoryScreen(mode: DirectoryMode.movies);
+        break;
+      case 4:
+        page = const DirectoryScreen(mode: DirectoryMode.series);
+        break;
+      case 5:
+        page = const DirectoryScreen(mode: DirectoryMode.categories);
+        break;
+      default:
+        page = const DirectoryScreen(mode: DirectoryMode.favorites);
     }
 
-    await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => page),
-    );
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
     if (mounted) setState(() => _selectedTab = 0);
   }
 
-  Widget _navItem(IconData icon, String label, int index) {
+  Widget _navItem(IconData icon, String label, int index, {bool showLabel = true}) {
     final active = _selectedTab == index;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: InkWell(
-        autofocus: index == 0,
-        onTap: () => _openTab(index),
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
-          decoration: BoxDecoration(
-            color: active ? const Color(0xFF183B4B) : Colors.transparent,
-            borderRadius: BorderRadius.circular(12),
+      padding: const EdgeInsets.only(bottom: 7),
+      child: Tooltip(
+        message: label,
+        child: InkWell(
+          autofocus: index == 0,
+          onTap: () => _openTab(index),
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            width: double.infinity,
+            padding: EdgeInsets.symmetric(horizontal: showLabel ? 12 : 0, vertical: 13),
+            decoration: BoxDecoration(
+              color: active ? const Color(0xFF183B4B) : Colors.transparent,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              mainAxisAlignment: showLabel ? MainAxisAlignment.start : MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 19, color: active ? const Color(0xFF45D8C6) : const Color(0xFF9AA8BC)),
+                if (showLabel) ...[
+                  const SizedBox(width: 12),
+                  Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: active ? Colors.white : const Color(0xFFB6C1D1), fontWeight: active ? FontWeight.w700 : FontWeight.w500))),
+                ],
+              ],
+            ),
           ),
-          child: Row(children: [
-            Icon(icon, size: 19, color: active ? const Color(0xFF45D8C6) : const Color(0xFF9AA8BC)),
-            const SizedBox(width: 12),
-            Text(label, style: TextStyle(color: active ? Colors.white : const Color(0xFFB6C1D1), fontWeight: active ? FontWeight.w700 : FontWeight.w500)),
-          ]),
         ),
       ),
     );
@@ -514,8 +470,8 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
   }
 
   Widget _mobileNavigation() => NavigationBar(
-    selectedIndex: _selectedTab > 3 ? 3 : _selectedTab,
-    onDestinationSelected: _openTab,
+    selectedIndex: _selectedTab == 1 ? 1 : _selectedTab == 5 ? 2 : _selectedTab == 6 ? 3 : 0,
+    onDestinationSelected: (index) => _openTab([0, 1, 5, 6][index]),
     backgroundColor: const Color(0xFF111A2A),
     destinations: const [
       NavigationDestination(icon: Icon(Icons.home_rounded), label: 'Home'),
