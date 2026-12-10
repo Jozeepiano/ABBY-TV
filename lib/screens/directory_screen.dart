@@ -6,7 +6,7 @@ import 'player_screen.dart';
 import 'sports_screen.dart';
 import '../widgets/tv_controls.dart';
 
-enum DirectoryMode { live, categories, favorites }
+enum DirectoryMode { live, categories, favorites, movies, series }
 
 class FavoriteChannels {
   FavoriteChannels._();
@@ -63,7 +63,25 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
   String get _title {
     if (widget.mode == DirectoryMode.categories) return 'Categories';
     if (widget.mode == DirectoryMode.favorites) return 'My Library';
+    if (widget.mode == DirectoryMode.movies) return 'Movies';
+    if (widget.mode == DirectoryMode.series) return 'Series';
     return widget.category ?? 'Live TV';
+  }
+
+  bool _isMovieChannel(Channel channel) {
+    final text = '${channel.category} ${channel.name}';
+    return RegExp(
+      r'\b(movie|movies|film|films|cinema|cinemas)\b',
+      caseSensitive: false,
+    ).hasMatch(text);
+  }
+
+  bool _isSeriesChannel(Channel channel) {
+    final text = '${channel.category} ${channel.name}';
+    return RegExp(
+      r'\b(series|tv show|tv shows|television series|serial|serials|soap opera|soaps)\b',
+      caseSensitive: false,
+    ).hasMatch(text);
   }
 
   @override
@@ -135,10 +153,15 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
 
           final visible = channels.where((channel) {
             final matchesCategory = widget.category == null || channel.category == widget.category;
+            final matchesMode = widget.mode == DirectoryMode.movies
+                ? _isMovieChannel(channel)
+                : widget.mode == DirectoryMode.series
+                    ? _isSeriesChannel(channel)
+                    : true;
             final query = _search.toLowerCase();
             final matchesSearch = channel.name.toLowerCase().contains(query) ||
                 channel.category.toLowerCase().contains(query);
-            return matchesCategory && matchesSearch;
+            return matchesCategory && matchesMode && matchesSearch;
           }).toList(growable: false);
 
           if (widget.mode == DirectoryMode.favorites && visible.isEmpty) {
@@ -169,7 +192,11 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                   controller: _searchController,
                   onChanged: (value) => setState(() => _search = value.trim()),
                   decoration: InputDecoration(
-                    hintText: 'Search channels...',
+                    hintText: widget.mode == DirectoryMode.movies
+                        ? 'Search movie channels...'
+                        : widget.mode == DirectoryMode.series
+                            ? 'Search series channels...'
+                            : 'Search channels...',
                     prefixIcon: const Icon(Icons.search_rounded),
                     suffixIcon: _search.isEmpty ? null : IconButton(
                       onPressed: () {
@@ -188,7 +215,19 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
               ),
               Expanded(
                 child: visible.isEmpty
-                    ? const Center(child: Text('Hakuna channel iliyopatikana.'))
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(28),
+                          child: Text(
+                            widget.mode == DirectoryMode.movies
+                                ? 'Hakuna movie TV channels zilizopatikana kwenye playlist.'
+                                : widget.mode == DirectoryMode.series
+                                    ? 'Hakuna series TV channels zilizopatikana kwenye playlist.'
+                                    : 'Hakuna channel iliyopatikana.',
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      )
                     : ListView.builder(
                         padding: const EdgeInsets.fromLTRB(12, 4, 12, 20),
                         itemCount: visible.length,
