@@ -56,14 +56,15 @@ class _PlayerScreenState extends State<PlayerScreen> {
             ]
           : (widget.channel.streamUrl?.trim().isNotEmpty ?? false)
               ? <ChannelSource>[
-                  ChannelSource(streamUrl: widget.channel.streamUrl),
+                  ChannelSource(streamUrl: widget.channel.streamUrl, headers: widget.channel.httpHeaders, type: widget.channel.streamFormat),
                 ]
               : await _repository.loadChannelSources(widget.channel.id);
       if (sources.isEmpty && (widget.channel.streamUrl?.trim().isNotEmpty ?? false)) {
         sources = [
           ChannelSource(
             streamUrl: widget.channel.streamUrl,
-            headers: const {},
+            headers: widget.channel.httpHeaders,
+            type: widget.channel.streamFormat,
           ),
         ];
       }
@@ -121,6 +122,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       if (directUrl != null) {
         final controller = VideoPlayerController.networkUrl(
           Uri.parse(directUrl),
+          formatHint: _formatHint(source.type, directUrl),
           httpHeaders: source.headers,
         );
         _controller = controller;
@@ -169,14 +171,37 @@ class _PlayerScreenState extends State<PlayerScreen> {
         throw Exception('No supported playback URL in source');
       }
       if (mounted) setState(() => _loading = false);
-    } catch (_) {
+    } catch (error) {
       if (mounted) {
         setState(() {
           _loading = false;
-          _error = 'Source imepatikana lakini player imeshindwa kuifungua. Hakiki format, URL na headers zinazohitajika.';
+          final uri = Uri.tryParse(directUrl ?? embedUrl ?? '');
+          final scheme = uri?.scheme ?? 'unknown';
+          _error = 'Player imeshindwa kufungua source.\n'
+              'Sababu: $error\n'
+              'Aina: ${source.type ?? _inferFormat(directUrl ?? embedUrl)} • URL: $scheme';
         });
       }
     }
+  }
+
+  VideoFormat? _formatHint(String? type, String url) {
+    final value = (type ?? _inferFormat(url) ?? '').toLowerCase();
+    if (value.contains('hls') || value.contains('m3u8')) return VideoFormat.hls;
+    if (value.contains('dash') || value.contains('mpd')) return VideoFormat.dash;
+    if (value.contains('smooth') || value == 'ss') return VideoFormat.ss;
+    return null;
+  }
+
+  String? _inferFormat(String? url) {
+    if (url == null) return null;
+    final path = Uri.tryParse(url)?.path.toLowerCase() ?? url.toLowerCase();
+    if (path.endsWith('.m3u8')) return 'HLS';
+    if (path.endsWith('.mpd')) return 'DASH';
+    if (path.contains('.ism/manifest')) return 'Smooth Streaming';
+    if (path.endsWith('.mp4')) return 'MP4';
+    if (path.endsWith('.ts')) return 'MPEG-TS';
+    return null;
   }
 
   @override
