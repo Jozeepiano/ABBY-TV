@@ -46,12 +46,12 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
 
   String _language = 'sw';
   static const Map<String, Map<String, String>> _translations = {
-    'sw': {'home':'Mwanzo','live':'TV Mubashara','sports':'Michezo','news':'Habari','movies':'Filamu','shows':'Vipindi','entertainment':'Burudani','countries':'Nchi','categories':'Makundi','favorites':'Vipendwa','discover':'Gundua','search':'Tafuta chaneli, filamu na vipindi','watch':'Tazama TV Mubashara','byCountry':'Kwa Nchi / Bara','africa':'Afrika','europe':'Ulaya','americas':'Amerika','asia':_tr('asia'),'oceania':_tr('oceania'),'allCountries':'Nchi Zote','liveChannels':'Chaneli za TV Mubashara','language':'Lugha','chooseLanguage':'Chagua Lugha','searchNext':'Tafuta chaneli unayoipenda','searchHint':'Tafuta chaneli, nchi au aina...','moviesCinema':'Filamu na Sinema','updatedOnline':'Filamu husasishwa mtandaoni kupitia M3U.','liveSports':'Michezo Mubashara','liveEvents':'Fuatilia michezo na fungua matangazo yanayopatikana.','yourWorld':'Burudani yako, kila mahali.','menu':'MENYU','all':'Zote'},
-    'en': {'home':_tr('home'),'live':_tr('live'),'sports':_tr('sports'),'news':_tr('news'),'movies':_tr('movies'),'shows':_tr('shows'),'entertainment':_tr('entertainment'),'countries':_tr('countries'),'categories':_tr('categories'),'favorites':_tr('favorites'),'discover':_tr('discover'),'search':_tr('search'),'watch':_tr('watch'),'byCountry':_tr('byCountry'),'africa':_tr('africa'),'europe':_tr('europe'),'americas':_tr('americas'),'asia':_tr('asia'),'oceania':_tr('oceania'),'allCountries':_tr('allCountries'),'liveChannels':_tr('liveChannels'),'language':'Language','chooseLanguage':'Choose Language','searchNext':_tr('searchNext'),'searchHint':_tr('searchHint'),'moviesCinema':_tr('moviesCinema'),'updatedOnline':_tr('updatedOnline'),'liveSports':_tr('liveSports'),'liveEvents':_tr('liveEvents'),'yourWorld':_tr('yourWorld'),'menu':_tr('menu'),'all':'All'},
-    'fr': {'home':'Accueil','live':'TV en direct','sports':_tr('sports'),'news':'Actualités','movies':'Films','shows':'Séries TV','entertainment':'Divertissement','countries':'Par pays','categories':'Catégories','favorites':'Favoris','discover':'Découvrir','search':'Rechercher chaînes, films et séries','watch':'Regarder en direct','byCountry':'Par pays / continent','africa':'Afrique','europe':_tr('europe'),'americas':'Amériques','asia':'Asie','oceania':'Océanie','allCountries':'Tous les pays','liveChannels':'Chaînes TV en direct','language':'Langue','chooseLanguage':'Choisir la langue','searchNext':'Trouvez votre prochaine chaîne préférée','searchHint':'Rechercher chaînes, pays ou genres...','moviesCinema':'Films et cinéma','updatedOnline':'Les films sont actualisés en ligne via des listes M3U.','liveSports':'Sports en direct','liveEvents':'Suivez les matchs et ouvrez les directs disponibles.','yourWorld':'Votre univers de divertissement.','menu':_tr('menu'),'all':'Tout'},
-    'ar': {'home':'الرئيسية','live':'بث مباشر','sports':'الرياضة','news':'الأخبار','movies':'أفلام','shows':'مسلسلات','entertainment':'ترفيه','countries':'حسب الدولة','categories':'التصنيفات','favorites':'المفضلة','discover':'اكتشف','search':'ابحث عن القنوات والأفلام','watch':'شاهد البث المباشر','byCountry':'حسب الدولة / القارة','africa':'أفريقيا','europe':'أوروبا','americas':'الأمريكتان','asia':'آسيا','oceania':'أوقيانوسيا','allCountries':'كل الدول','liveChannels':'قنوات البث المباشر','language':'اللغة','chooseLanguage':'اختر اللغة','searchNext':'ابحث عن قناتك المفضلة','searchHint':'ابحث عن القنوات أو الدول...','moviesCinema':'الأفلام والسينما','updatedOnline':'يتم تحديث الأفلام عبر قوائم M3U.','liveSports':'رياضة مباشرة','liveEvents':'تابع المباريات والبث المتاح.','yourWorld':'عالمك من الترفيه.','menu':'القائمة','all':'الكل'},
-    'es': {'home':'Inicio','live':'TV en directo','sports':'Deportes','news':'Noticias','movies':'Películas','shows':'Series','entertainment':'Entretenimiento','countries':'Por país','categories':'Categorías','favorites':'Favoritos','discover':'Descubrir','search':'Buscar canales, películas y series','watch':'Ver TV en directo','byCountry':'Por país / continente','africa':'África','europe':'Europa','americas':'Américas','asia':_tr('asia'),'oceania':'Oceanía','allCountries':'Todos los países','liveChannels':'Canales de TV en directo','language':'Idioma','chooseLanguage':'Elegir idioma','searchNext':'Encuentra tu próximo canal favorito','searchHint':'Buscar canales, países o géneros...','moviesCinema':'Películas y cine','updatedOnline':'Películas actualizadas en línea mediante listas M3U.','liveSports':'Deportes en directo','liveEvents':'Sigue la acción y abre eventos disponibles.','yourWorld':'Tu mundo de entretenimiento.','menu':'MENÚ','all':'Todos'},
-    'pt': {'home':'Início','live':'TV ao vivo','sports':'Desporto','news':'Notícias','movies':'Filmes','shows':'Séries','entertainment':'Entretenimento','countries':'Por país','categories':'Categorias','favorites':'Favoritos','discover':'Descobrir','search':'Pesquisar canais, filmes e séries','watch':'Ver TV ao vivo','byCountry':'Por país / continente','africa':'África','europe':'Europa','americas':'Américas','asia':'Ásia','oceania':'Oceânia','allCountries':'Todos os países','liveChannels':'Canais de TV ao vivo','language':'Idioma','chooseLanguage':'Escolher idioma','searchNext':'Encontre o seu próximo canal favorito','searchHint':'Pesquisar canais, países ou géneros...','moviesCinema':'Filmes e cinema','updatedOnline':'Filmes atualizados online através de listas M3U.','liveSports':'Desporto ao vivo','liveEvents':'Acompanhe a ação e abra eventos disponíveis.','yourWorld':'O seu mundo de entretenimento.','menu':_tr('menu'),'all':'Todos'}
+    'sw': {'home':'Mwanzo','live':'TV Mubashara','sports':'Michezo','news':'Habari','movies':'Filamu','shows':'Vipindi','entertainment':'Burudani','countries':'Nchi','categories':'Makundi','favorites':'Vipendwa','discover':'Gundua','search':'Tafuta chaneli, filamu na vipindi','watch':'Tazama TV Mubashara','byCountry':'Kwa Nchi / Bara','africa':'Afrika','europe':'Ulaya','americas':'Amerika','asia':'Asia','oceania':'Oceania','allCountries':'Nchi Zote','liveChannels':'Chaneli za TV Mubashara','language':'Lugha','searchNext':'Tafuta chaneli unayoipenda','searchHint':'Tafuta chaneli, nchi au aina...','moviesCinema':'Filamu na Sinema','updatedOnline':'Filamu husasishwa mtandaoni kupitia M3U.','liveSports':'Michezo Mubashara','liveEvents':'Fuatilia michezo na fungua matangazo yanayopatikana.','yourWorld':'Burudani yako, kila mahali.','menu':'MENYU','all':'Zote'},
+    'en': {'home':'Home','live':'Live TV','sports':'Sports','news':'News','movies':'Movies','shows':'TV Shows','entertainment':'Entertainment','countries':'By Country','categories':'Categories','favorites':'Favorites','discover':'Discover','search':'Search channels, movies and shows','watch':'Watch Live TV','byCountry':'By Country / Continent','africa':'Africa','europe':'Europe','americas':'Americas','asia':'Asia','oceania':'Oceania','allCountries':'All Countries','liveChannels':'Live TV Channels','language':'Language','searchNext':'Find your next favourite channel','searchHint':'Search channels, countries or genres...','moviesCinema':'Movies & Cinema','updatedOnline':'Movies are updated online from M3U playlists.','liveSports':'Live Sports','liveEvents':'Follow the action and open available live events.','yourWorld':'Your world of entertainment.','menu':'MENU','all':'All'},
+    'fr': {'home':'Accueil','live':'TV en direct','sports':'Sports','news':'Actualités','movies':'Films','shows':'Séries TV','entertainment':'Divertissement','countries':'Par pays','categories':'Catégories','favorites':'Favoris','discover':'Découvrir','search':'Rechercher chaînes, films et séries','watch':'Regarder en direct','byCountry':'Par pays / continent','africa':'Afrique','europe':'Europe','americas':'Amériques','asia':'Asie','oceania':'Océanie','allCountries':'Tous les pays','liveChannels':'Chaînes TV en direct','language':'Langue','searchNext':'Trouvez votre prochaine chaîne préférée','searchHint':'Rechercher chaînes, pays ou genres...','moviesCinema':'Films et cinéma','updatedOnline':'Les films sont actualisés en ligne via des listes M3U.','liveSports':'Sports en direct','liveEvents':'Suivez les matchs et ouvrez les directs disponibles.','yourWorld':'Votre univers de divertissement.','menu':'MENU','all':'Tout'},
+    'ar': {'home':'الرئيسية','live':'بث مباشر','sports':'الرياضة','news':'الأخبار','movies':'أفلام','shows':'مسلسلات','entertainment':'ترفيه','countries':'حسب الدولة','categories':'التصنيفات','favorites':'المفضلة','discover':'اكتشف','search':'ابحث عن القنوات والأفلام','watch':'شاهد البث المباشر','byCountry':'حسب الدولة / القارة','africa':'أفريقيا','europe':'أوروبا','americas':'الأمريكتان','asia':'آسيا','oceania':'أوقيانوسيا','allCountries':'كل الدول','liveChannels':'قنوات البث المباشر','language':'اللغة','searchNext':'ابحث عن قناتك المفضلة','searchHint':'ابحث عن القنوات أو الدول...','moviesCinema':'الأفلام والسينما','updatedOnline':'يتم تحديث الأفلام عبر قوائم M3U.','liveSports':'رياضة مباشرة','liveEvents':'تابع المباريات والبث المتاح.','yourWorld':'عالمك من الترفيه.','menu':'القائمة','all':'الكل'},
+    'es': {'home':'Inicio','live':'TV en directo','sports':'Deportes','news':'Noticias','movies':'Películas','shows':'Series','entertainment':'Entretenimiento','countries':'Por país','categories':'Categorías','favorites':'Favoritos','discover':'Descubrir','search':'Buscar canales, películas y series','watch':'Ver TV en directo','byCountry':'Por país / continente','africa':'África','europe':'Europa','americas':'Américas','asia':'Asia','oceania':'Oceanía','allCountries':'Todos los países','liveChannels':'Canales de TV en directo','language':'Idioma','searchNext':'Encuentra tu próximo canal favorito','searchHint':'Buscar canales, países o géneros...','moviesCinema':'Películas y cine','updatedOnline':'Películas actualizadas en línea mediante listas M3U.','liveSports':'Deportes en directo','liveEvents':'Sigue la acción y abre eventos disponibles.','yourWorld':'Tu mundo de entretenimiento.','menu':'MENÚ','all':'Todos'},
+    'pt': {'home':'Início','live':'TV ao vivo','sports':'Desporto','news':'Notícias','movies':'Filmes','shows':'Séries','entertainment':'Entretenimento','countries':'Por país','categories':'Categorias','favorites':'Favoritos','discover':'Descobrir','search':'Pesquisar canais, filmes e séries','watch':'Ver TV ao vivo','byCountry':'Por país / continente','africa':'África','europe':'Europa','americas':'Américas','asia':'Ásia','oceania':'Oceânia','allCountries':'Todos os países','liveChannels':'Canais de TV ao vivo','language':'Idioma','searchNext':'Encontre o seu próximo canal favorito','searchHint':'Pesquisar canais, países ou géneros...','moviesCinema':'Filmes e cinema','updatedOnline':'Filmes atualizados online através de listas M3U.','liveSports':'Desporto ao vivo','liveEvents':'Acompanhe a ação e abra eventos disponíveis.','yourWorld':'O seu mundo de entretenimento.','menu':'MENU','all':'Todos'}
   };
   String _tr(String key) => _translations[_language]?[key] ?? _translations['en']![key] ?? key;
   String get _languageLabel => const {'sw':'Kiswahili','en':'English','fr':'Français','ar':'العربية','es':'Español','pt':'Português'}[_language]!;
@@ -180,7 +180,7 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            const Text(_tr('moviesCinema'), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+            Text(_tr('moviesCinema'), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
             const SizedBox(width: 10),
             const Icon(Icons.movie_creation_outlined, color: Color(0xFF42CDBB), size: 18),
             const Spacer(),
@@ -189,7 +189,7 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
               style: const TextStyle(color: Color(0xFF91A0B4), fontSize: 12)),
           ]),
           const SizedBox(height: 8),
-          const Text(_tr('updatedOnline'),
+          Text(_tr('updatedOnline'),
             style: TextStyle(color: Color(0xFF91A0B4), fontSize: 12)),
           const SizedBox(height: 14),
           if (snapshot.connectionState == ConnectionState.waiting)
@@ -213,7 +213,7 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            const Text(_tr('liveSports'), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+            Text(_tr('liveSports'), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
             const SizedBox(width: 10),
             const Icon(Icons.circle, color: Color(0xFFE85D5D), size: 9),
             const Spacer(),
@@ -222,7 +222,7 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
               style: const TextStyle(color: Color(0xFF91A0B4), fontSize: 12)),
           ]),
           const SizedBox(height: 8),
-          const Text(_tr('liveEvents'),
+          Text(_tr('liveEvents'),
             style: TextStyle(color: Color(0xFF91A0B4), fontSize: 12)),
           const SizedBox(height: 14),
           if (snapshot.connectionState == ConnectionState.waiting)
@@ -311,7 +311,7 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
             color: const Color(0xFFB7B9D0), size: 23))),
       if (_sidebarExpanded) ...[
         const SizedBox(height: 10),
-        const Align(alignment: Alignment.centerLeft, child: Text(_tr('menu'),
+        Align(alignment: Alignment.centerLeft, child: Text(_tr('menu'),
           style: TextStyle(color: Color(0xFF8588A0), fontSize: 10, letterSpacing: 1.8, fontWeight: FontWeight.w800))),
       ],
       const SizedBox(height: 14),
@@ -398,7 +398,7 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
   Widget _topBar(bool wide) => Row(children: [
     if (!wide) ...[_brand(), const Spacer()]
     else ...[
-      const Text(_tr('discover'), style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
+      Text(_tr('discover'), style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
       const Spacer(),
     ],
     _languageMenu(),
@@ -459,7 +459,7 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
           FilledButton.icon(
             onPressed: () => setState(() => _selectedTab = 1),
             icon: const Icon(Icons.play_arrow_rounded, size: 19),
-            label: const Text(_tr('watch')),
+            label: Text(_tr('watch')),
             style: FilledButton.styleFrom(backgroundColor: const Color(0xFF8B7CFF), foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 14)),
           ),
@@ -520,7 +520,7 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
   }
 
   Widget _continentsSection(bool wide) {
-    const regions = <({String name, String detail, IconData icon})>[
+    final regions = <({String name, String detail, IconData icon})>[
       (name: _tr('africa'), detail: 'African channels', icon: Icons.wb_sunny_rounded),
       (name: _tr('europe'), detail: 'European channels', icon: Icons.location_city_rounded),
       (name: _tr('americas'), detail: 'North & South America', icon: Icons.apartment_rounded),
@@ -532,7 +532,7 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
       Row(children: [
         Container(width: 4, height: 23, decoration: BoxDecoration(color: const Color(0xFF2F6BFF), borderRadius: BorderRadius.circular(4))),
         const SizedBox(width: 10),
-        const Text(_tr('byCountry'), style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+        Text(_tr('byCountry'), style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
       ]),
       const SizedBox(height: 13),
       SizedBox(height: 82, child: ListView.separated(
@@ -570,7 +570,7 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
   Widget _searchSection() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const Text(_tr('searchNext'),
+      Text(_tr('searchNext'),
           style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
       const SizedBox(height: 9),
       TextField(
@@ -609,7 +609,7 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
   );
 
   Widget _sectionTitle(int count) => Row(children: [
-    const Text(_tr('liveChannels'), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+    Text(_tr('liveChannels'), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
     const SizedBox(width: 9),
     Text('$count', style: const TextStyle(color: Color(0xFF42CDBB), fontWeight: FontWeight.w800)),
     const Spacer(),
