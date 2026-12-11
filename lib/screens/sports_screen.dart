@@ -90,6 +90,7 @@ class _SportsScreenState extends State<SportsScreen> {
                             streamfreeCategory: category,
                             streamfreeKey: key,
                             matchTimestamp: timestamp,
+                            language: widget.language,
                           )),
                         ),
                         child: Padding(
