@@ -57,14 +57,15 @@ class _PlayerScreenState extends State<PlayerScreen> {
             ]
           : (widget.channel.streamUrl?.trim().isNotEmpty ?? false)
               ? <ChannelSource>[
-                  ChannelSource(streamUrl: widget.channel.streamUrl),
+                  ChannelSource(streamUrl: widget.channel.streamUrl, headers: widget.channel.httpHeaders, type: widget.channel.streamFormat),
                 ]
               : await _repository.loadChannelSources(widget.channel.id);
       if (sources.isEmpty && (widget.channel.streamUrl?.trim().isNotEmpty ?? false)) {
         sources = [
           ChannelSource(
             streamUrl: widget.channel.streamUrl,
-            headers: const {},
+            headers: widget.channel.httpHeaders,
+            type: widget.channel.streamFormat,
           ),
         ];
       }
