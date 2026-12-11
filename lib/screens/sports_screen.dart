@@ -5,7 +5,8 @@ import '../models/channel.dart';
 import 'player_screen.dart';
 
 class SportsScreen extends StatefulWidget {
-  const SportsScreen({super.key});
+  const SportsScreen({super.key, this.language = 'sw'});
+  final String language;
 
   @override
   State<SportsScreen> createState() => _SportsScreenState();
@@ -16,6 +17,14 @@ class _SportsScreenState extends State<SportsScreen> {
   final TextEditingController _searchController = TextEditingController();
   late final Future<List<Channel>> _sportsFuture = _repository.loadSportsChannels();
   String _search = '';
+  String _t(String key) => ({
+    'sw': {'sports':'Michezo','search':'Tafuta chaneli za michezo...','international':'MICHEZO YA KIMATAIFA','channels':'chaneli','none':'Hakuna chaneli za michezo zilizopatikana.','failed':'Imeshindikana kusoma orodha ya michezo.'},
+    'en': {'sports':'Sports','search':'Search sports channels...','international':'INTERNATIONAL SPORTS','channels':'channels','none':'No sports channels found.','failed':'Could not load the sports playlist.'},
+    'fr': {'sports':'Sports','search':'Rechercher des chaînes sportives...','international':'SPORTS INTERNATIONAUX','channels':'chaînes','none':'Aucune chaîne sportive trouvée.','failed':'Impossible de charger la liste des sports.'},
+    'ar': {'sports':'الرياضة','search':'ابحث عن القنوات الرياضية...','international':'الرياضة العالمية','channels':'قنوات','none':'لم يتم العثور على قنوات رياضية.','failed':'تعذر تحميل قائمة الرياضة.'},
+    'es': {'sports':'Deportes','search':'Buscar canales deportivos...','international':'DEPORTES INTERNACIONALES','channels':'canales','none':'No se encontraron canales deportivos.','failed':'No se pudo cargar la lista deportiva.'},
+    'pt': {'sports':'Desporto','search':'Pesquisar canais desportivos...','international':'DESPORTO INTERNACIONAL','channels':'canais','none':'Nenhum canal desportivo encontrado.','failed':'Não foi possível carregar a lista desportiva.'}
+  }[language]?[key] ?? key);
 
   @override
   void dispose() {
@@ -27,7 +36,7 @@ class _SportsScreenState extends State<SportsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Sports'),
+        title: Text(_t('sports')),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 16),
@@ -48,7 +57,7 @@ class _SportsScreenState extends State<SportsScreen> {
             return const Center(child: CircularProgressIndicator());
           }
           if (snapshot.hasError) {
-            return const Center(child: Text('Imeshindikana kusoma sports playlist.'));
+            return Center(child: Text(_t('failed')));
           }
           final channels = snapshot.data ?? const <Channel>[];
           final filtered = channels.where((channel) =>
@@ -64,7 +73,7 @@ class _SportsScreenState extends State<SportsScreen> {
                   controller: _searchController,
                   onChanged: (value) => setState(() => _search = value.trim()),
                   decoration: InputDecoration(
-                    hintText: 'Search sports channels...',
+                    hintText: _t('search'),
                     prefixIcon: const Icon(Icons.search),
                     suffixIcon: _search.isEmpty ? null : IconButton(
                       onPressed: () {
@@ -87,17 +96,17 @@ class _SportsScreenState extends State<SportsScreen> {
                   children: [
                     const Icon(Icons.sports, color: Color(0xFF42CDBB)),
                     const SizedBox(width: 9),
-                    const Text('INTERNATIONAL SPORTS',
+                    Text(_t('international'),
                       style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: .8)),
                     const Spacer(),
-                    Text('${filtered.length} channels',
+                    Text('${filtered.length} ${_t('channels')}',
                       style: const TextStyle(color: Color(0xFF91A0B4))),
                   ],
                 ),
               ),
               Expanded(
                 child: filtered.isEmpty
-                  ? const Center(child: Text('No sports channels found.'))
+                  ? Center(child: Text(_t('none')))
                   : LayoutBuilder(
                       builder: (context, constraints) {
                         final columns = constraints.maxWidth >= 1100 ? 5
@@ -120,7 +129,7 @@ class _SportsScreenState extends State<SportsScreen> {
                               child: InkWell(
                                 autofocus: index == 0,
                                 onTap: () => Navigator.of(context).push(
-                                  MaterialPageRoute(builder: (_) => PlayerScreen(channel: channel)),
+                                  MaterialPageRoute(builder: (_) => PlayerScreen(channel: channel, language: widget.language)),
                                 ),
                                 child: Padding(
                                   padding: const EdgeInsets.all(14),
