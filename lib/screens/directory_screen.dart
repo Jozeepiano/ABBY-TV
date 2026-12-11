@@ -51,7 +51,9 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
     super.initState();
     _channelsFuture = widget.mode == DirectoryMode.favorites
         ? Future<List<Channel>>.value(FavoriteChannels.items)
-        : _repository.loadChannels();
+        : widget.mode == DirectoryMode.movies
+            ? _repository.loadRemoteMovies()
+            : _repository.loadChannels();
   }
 
   @override
