@@ -43,6 +43,39 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
   int _selectedTab = 0;
   bool _sidebarExpanded = false;
   String _search = '';
+
+  String _language = 'sw';
+  static const Map<String, Map<String, String>> _translations = {
+    'sw': {'home':'Mwanzo','live':'TV Mubashara','sports':'Michezo','news':'Habari','movies':'Filamu','shows':'Vipindi','entertainment':'Burudani','countries':'Nchi','categories':'Makundi','favorites':'Vipendwa','discover':'Gundua','search':'Tafuta chaneli, filamu na vipindi','watch':'Tazama TV Mubashara','byCountry':'Kwa Nchi / Bara','africa':'Afrika','europe':'Ulaya','americas':'Amerika','asia':_tr('asia'),'oceania':_tr('oceania'),'allCountries':'Nchi Zote','liveChannels':'Chaneli za TV Mubashara','language':'Lugha','chooseLanguage':'Chagua Lugha','searchNext':'Tafuta chaneli unayoipenda','searchHint':'Tafuta chaneli, nchi au aina...','moviesCinema':'Filamu na Sinema','updatedOnline':'Filamu husasishwa mtandaoni kupitia M3U.','liveSports':'Michezo Mubashara','liveEvents':'Fuatilia michezo na fungua matangazo yanayopatikana.','yourWorld':'Burudani yako, kila mahali.','menu':'MENYU','all':'Zote'},
+    'en': {'home':_tr('home'),'live':_tr('live'),'sports':_tr('sports'),'news':_tr('news'),'movies':_tr('movies'),'shows':_tr('shows'),'entertainment':_tr('entertainment'),'countries':_tr('countries'),'categories':_tr('categories'),'favorites':_tr('favorites'),'discover':_tr('discover'),'search':_tr('search'),'watch':_tr('watch'),'byCountry':_tr('byCountry'),'africa':_tr('africa'),'europe':_tr('europe'),'americas':_tr('americas'),'asia':_tr('asia'),'oceania':_tr('oceania'),'allCountries':_tr('allCountries'),'liveChannels':_tr('liveChannels'),'language':'Language','chooseLanguage':'Choose Language','searchNext':_tr('searchNext'),'searchHint':_tr('searchHint'),'moviesCinema':_tr('moviesCinema'),'updatedOnline':_tr('updatedOnline'),'liveSports':_tr('liveSports'),'liveEvents':_tr('liveEvents'),'yourWorld':_tr('yourWorld'),'menu':_tr('menu'),'all':'All'},
+    'fr': {'home':'Accueil','live':'TV en direct','sports':_tr('sports'),'news':'Actualités','movies':'Films','shows':'Séries TV','entertainment':'Divertissement','countries':'Par pays','categories':'Catégories','favorites':'Favoris','discover':'Découvrir','search':'Rechercher chaînes, films et séries','watch':'Regarder en direct','byCountry':'Par pays / continent','africa':'Afrique','europe':_tr('europe'),'americas':'Amériques','asia':'Asie','oceania':'Océanie','allCountries':'Tous les pays','liveChannels':'Chaînes TV en direct','language':'Langue','chooseLanguage':'Choisir la langue','searchNext':'Trouvez votre prochaine chaîne préférée','searchHint':'Rechercher chaînes, pays ou genres...','moviesCinema':'Films et cinéma','updatedOnline':'Les films sont actualisés en ligne via des listes M3U.','liveSports':'Sports en direct','liveEvents':'Suivez les matchs et ouvrez les directs disponibles.','yourWorld':'Votre univers de divertissement.','menu':_tr('menu'),'all':'Tout'},
+    'ar': {'home':'الرئيسية','live':'بث مباشر','sports':'الرياضة','news':'الأخبار','movies':'أفلام','shows':'مسلسلات','entertainment':'ترفيه','countries':'حسب الدولة','categories':'التصنيفات','favorites':'المفضلة','discover':'اكتشف','search':'ابحث عن القنوات والأفلام','watch':'شاهد البث المباشر','byCountry':'حسب الدولة / القارة','africa':'أفريقيا','europe':'أوروبا','americas':'الأمريكتان','asia':'آسيا','oceania':'أوقيانوسيا','allCountries':'كل الدول','liveChannels':'قنوات البث المباشر','language':'اللغة','chooseLanguage':'اختر اللغة','searchNext':'ابحث عن قناتك المفضلة','searchHint':'ابحث عن القنوات أو الدول...','moviesCinema':'الأفلام والسينما','updatedOnline':'يتم تحديث الأفلام عبر قوائم M3U.','liveSports':'رياضة مباشرة','liveEvents':'تابع المباريات والبث المتاح.','yourWorld':'عالمك من الترفيه.','menu':'القائمة','all':'الكل'},
+    'es': {'home':'Inicio','live':'TV en directo','sports':'Deportes','news':'Noticias','movies':'Películas','shows':'Series','entertainment':'Entretenimiento','countries':'Por país','categories':'Categorías','favorites':'Favoritos','discover':'Descubrir','search':'Buscar canales, películas y series','watch':'Ver TV en directo','byCountry':'Por país / continente','africa':'África','europe':'Europa','americas':'Américas','asia':_tr('asia'),'oceania':'Oceanía','allCountries':'Todos los países','liveChannels':'Canales de TV en directo','language':'Idioma','chooseLanguage':'Elegir idioma','searchNext':'Encuentra tu próximo canal favorito','searchHint':'Buscar canales, países o géneros...','moviesCinema':'Películas y cine','updatedOnline':'Películas actualizadas en línea mediante listas M3U.','liveSports':'Deportes en directo','liveEvents':'Sigue la acción y abre eventos disponibles.','yourWorld':'Tu mundo de entretenimiento.','menu':'MENÚ','all':'Todos'},
+    'pt': {'home':'Início','live':'TV ao vivo','sports':'Desporto','news':'Notícias','movies':'Filmes','shows':'Séries','entertainment':'Entretenimento','countries':'Por país','categories':'Categorias','favorites':'Favoritos','discover':'Descobrir','search':'Pesquisar canais, filmes e séries','watch':'Ver TV ao vivo','byCountry':'Por país / continente','africa':'África','europe':'Europa','americas':'Américas','asia':'Ásia','oceania':'Oceânia','allCountries':'Todos os países','liveChannels':'Canais de TV ao vivo','language':'Idioma','chooseLanguage':'Escolher idioma','searchNext':'Encontre o seu próximo canal favorito','searchHint':'Pesquisar canais, países ou géneros...','moviesCinema':'Filmes e cinema','updatedOnline':'Filmes atualizados online através de listas M3U.','liveSports':'Desporto ao vivo','liveEvents':'Acompanhe a ação e abra eventos disponíveis.','yourWorld':'O seu mundo de entretenimento.','menu':_tr('menu'),'all':'Todos'}
+  };
+  String _tr(String key) => _translations[_language]?[key] ?? _translations['en']![key] ?? key;
+  String get _languageLabel => const {'sw':'Kiswahili','en':'English','fr':'Français','ar':'العربية','es':'Español','pt':'Português'}[_language]!;
+  Widget _languageMenu() => PopupMenuButton<String>(
+    tooltip: _tr('language'),
+    initialValue: _language,
+    onSelected: (value) => setState(() => _language = value),
+    itemBuilder: (context) => const [
+      PopupMenuItem(value:'sw', child:Text('🇹🇿  Kiswahili')),
+      PopupMenuItem(value:'en', child:Text('🇬🇧  English')),
+      PopupMenuItem(value:'fr', child:Text('🇫🇷  Français')),
+      PopupMenuItem(value:'ar', child:Text('🇸🇦  العربية')),
+      PopupMenuItem(value:'es', child:Text('🇪🇸  Español')),
+      PopupMenuItem(value:'pt', child:Text('🇵🇹  Português')),
+    ],
+    child: Padding(padding: const EdgeInsets.symmetric(horizontal:10, vertical:8),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        const Icon(Icons.translate_rounded, size:19, color:Color(0xFF8B9BFF)),
+        const SizedBox(width:6),
+        Text(_languageLabel, style: const TextStyle(fontSize:11, fontWeight:FontWeight.w700)),
+        const Icon(Icons.arrow_drop_down, size:17),
+      ])),
+  );
+
   String _selectedCategory = 'All';
   late final Future<List<Channel>> _channelsFuture;
   late final Future<List<Channel>> _moviesFuture;
@@ -147,7 +180,7 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            const Text('Movies & Cinema', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+            const Text(_tr('moviesCinema'), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
             const SizedBox(width: 10),
             const Icon(Icons.movie_creation_outlined, color: Color(0xFF42CDBB), size: 18),
             const Spacer(),
@@ -156,7 +189,7 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
               style: const TextStyle(color: Color(0xFF91A0B4), fontSize: 12)),
           ]),
           const SizedBox(height: 8),
-          const Text('Movies are updated online from M3U playlists.',
+          const Text(_tr('updatedOnline'),
             style: TextStyle(color: Color(0xFF91A0B4), fontSize: 12)),
           const SizedBox(height: 14),
           if (snapshot.connectionState == ConnectionState.waiting)
@@ -180,7 +213,7 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            const Text('Live Sports', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+            const Text(_tr('liveSports'), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
             const SizedBox(width: 10),
             const Icon(Icons.circle, color: Color(0xFFE85D5D), size: 9),
             const Spacer(),
@@ -189,7 +222,7 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
               style: const TextStyle(color: Color(0xFF91A0B4), fontSize: 12)),
           ]),
           const SizedBox(height: 8),
-          const Text('Follow the action and open available live events.',
+          const Text(_tr('liveEvents'),
             style: TextStyle(color: Color(0xFF91A0B4), fontSize: 12)),
           const SizedBox(height: 14),
           if (snapshot.connectionState == ConnectionState.waiting)
@@ -278,27 +311,27 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
             color: const Color(0xFFB7B9D0), size: 23))),
       if (_sidebarExpanded) ...[
         const SizedBox(height: 10),
-        const Align(alignment: Alignment.centerLeft, child: Text('MENU',
+        const Align(alignment: Alignment.centerLeft, child: Text(_tr('menu'),
           style: TextStyle(color: Color(0xFF8588A0), fontSize: 10, letterSpacing: 1.8, fontWeight: FontWeight.w800))),
       ],
       const SizedBox(height: 14),
-      _navItem(Icons.home_rounded, 'Home', 0),
-      _navItem(Icons.live_tv_rounded, 'Live TV', 1),
-      _navItem(Icons.sports_soccer_rounded, 'Sports', 4),
-      _navItem(Icons.newspaper_rounded, 'News', 5),
-      _navItem(Icons.movie_creation_outlined, 'Movies', 6),
-      _navItem(Icons.video_library_outlined, 'TV Shows', 7),
-      _navItem(Icons.auto_awesome_rounded, 'Entertainment', 8),
-      _navItem(Icons.public_rounded, 'By Country', 9),
-      _navItem(Icons.category_rounded, 'Categories', 2),
-      _navItem(Icons.favorite_border_rounded, 'Favorites', 3),
+      _navItem(Icons.home_rounded, _tr('home'), 0),
+      _navItem(Icons.live_tv_rounded, _tr('live'), 1),
+      _navItem(Icons.sports_soccer_rounded, _tr('sports'), 4),
+      _navItem(Icons.newspaper_rounded, _tr('news'), 5),
+      _navItem(Icons.movie_creation_outlined, _tr('movies'), 6),
+      _navItem(Icons.video_library_outlined, _tr('shows'), 7),
+      _navItem(Icons.auto_awesome_rounded, _tr('entertainment'), 8),
+      _navItem(Icons.public_rounded, _tr('countries'), 9),
+      _navItem(Icons.category_rounded, _tr('categories'), 2),
+      _navItem(Icons.favorite_border_rounded, _tr('favorites'), 3),
       const Spacer(),
       if (_sidebarExpanded) Container(width: double.infinity, padding: const EdgeInsets.all(13),
         decoration: BoxDecoration(color: const Color(0xFF1A1B2B), borderRadius: BorderRadius.circular(14),
           border: Border.all(color: const Color(0xFF303149))),
         child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Icon(Icons.public_rounded, color: Color(0xFF8B5CF6), size: 21), SizedBox(height: 9),
-          Text('Your world of entertainment.', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, height: 1.35)),
+          Text(_tr('yourWorld'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, height: 1.35)),
         ])),
       const SizedBox(height: 12),
       if (_sidebarExpanded) const Text('ESPOIR TV  •  YOUR WORLD',
@@ -365,9 +398,11 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
   Widget _topBar(bool wide) => Row(children: [
     if (!wide) ...[_brand(), const Spacer()]
     else ...[
-      const Text('Discover', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
+      const Text(_tr('discover'), style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
       const Spacer(),
     ],
+    _languageMenu(),
+    const SizedBox(width: 8),
     SizedBox(
       width: wide ? 270 : 48,
       child: wide
@@ -375,7 +410,7 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
             controller: _searchController,
             onChanged: (value) => setState(() => _search = value),
             decoration: InputDecoration(
-              hintText: 'Search channels, movies and shows',
+              hintText: _tr('search'),
               prefixIcon: const Icon(Icons.search_rounded),
               filled: true,
               fillColor: const Color(0xFF111A2A),
@@ -424,7 +459,7 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
           FilledButton.icon(
             onPressed: () => setState(() => _selectedTab = 1),
             icon: const Icon(Icons.play_arrow_rounded, size: 19),
-            label: const Text('Watch Live TV'),
+            label: const Text(_tr('watch')),
             style: FilledButton.styleFrom(backgroundColor: const Color(0xFF8B7CFF), foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 14)),
           ),
@@ -435,12 +470,12 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
 
   Widget _categoryTiles(List<String> categories, bool wide) {
     final tiles = <({String title, String subtitle, IconData icon, List<Color> colors, String term})>[
-      (title: 'Live TV', subtitle: 'All live channels', icon: Icons.live_tv_rounded, colors: [Color(0xFF1F65C8), Color(0xFF283A86)], term: ''),
-      (title: 'Sports', subtitle: 'Live & replay', icon: Icons.sports_soccer_rounded, colors: [Color(0xFF167B65), Color(0xFF174D50)], term: 'sports'),
-      (title: 'News', subtitle: 'World updates', icon: Icons.newspaper_rounded, colors: [Color(0xFFB13B48), Color(0xFF6C263E)], term: 'news'),
-      (title: 'Movies', subtitle: 'Movies on demand', icon: Icons.movie_creation_rounded, colors: [Color(0xFF7042B9), Color(0xFF3D2A78)], term: 'movie'),
-      (title: 'TV Shows', subtitle: 'Series & episodes', icon: Icons.video_library_rounded, colors: [Color(0xFFB27A20), Color(0xFF70451E)], term: 'series'),
-      (title: 'Entertainment', subtitle: 'Culture & lifestyle', icon: Icons.auto_awesome_rounded, colors: [Color(0xFF148A9B), Color(0xFF205B7D)], term: 'entertainment'),
+      (title: _tr('live'), subtitle: 'All live channels', icon: Icons.live_tv_rounded, colors: [Color(0xFF1F65C8), Color(0xFF283A86)], term: ''),
+      (title: _tr('sports'), subtitle: 'Live & replay', icon: Icons.sports_soccer_rounded, colors: [Color(0xFF167B65), Color(0xFF174D50)], term: 'sports'),
+      (title: _tr('news'), subtitle: 'World updates', icon: Icons.newspaper_rounded, colors: [Color(0xFFB13B48), Color(0xFF6C263E)], term: 'news'),
+      (title: _tr('movies'), subtitle: 'Movies on demand', icon: Icons.movie_creation_rounded, colors: [Color(0xFF7042B9), Color(0xFF3D2A78)], term: 'movie'),
+      (title: _tr('shows'), subtitle: 'Series & episodes', icon: Icons.video_library_rounded, colors: [Color(0xFFB27A20), Color(0xFF70451E)], term: 'series'),
+      (title: _tr('entertainment'), subtitle: 'Culture & lifestyle', icon: Icons.auto_awesome_rounded, colors: [Color(0xFF148A9B), Color(0xFF205B7D)], term: 'entertainment'),
     ];
     return SizedBox(height: 112, child: ListView.separated(
       scrollDirection: Axis.horizontal, itemCount: tiles.length,
@@ -486,18 +521,18 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
 
   Widget _continentsSection(bool wide) {
     const regions = <({String name, String detail, IconData icon})>[
-      (name: 'Africa', detail: 'African channels', icon: Icons.wb_sunny_rounded),
-      (name: 'Europe', detail: 'European channels', icon: Icons.location_city_rounded),
-      (name: 'Americas', detail: 'North & South America', icon: Icons.apartment_rounded),
-      (name: 'Asia', detail: 'Asian channels', icon: Icons.temple_buddhist_rounded),
-      (name: 'Oceania', detail: 'Pacific channels', icon: Icons.sailing_rounded),
-      (name: 'All Countries', detail: 'Browse worldwide', icon: Icons.public_rounded),
+      (name: _tr('africa'), detail: 'African channels', icon: Icons.wb_sunny_rounded),
+      (name: _tr('europe'), detail: 'European channels', icon: Icons.location_city_rounded),
+      (name: _tr('americas'), detail: 'North & South America', icon: Icons.apartment_rounded),
+      (name: _tr('asia'), detail: 'Asian channels', icon: Icons.temple_buddhist_rounded),
+      (name: _tr('oceania'), detail: 'Pacific channels', icon: Icons.sailing_rounded),
+      (name: _tr('allCountries'), detail: 'Browse worldwide', icon: Icons.public_rounded),
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
         Container(width: 4, height: 23, decoration: BoxDecoration(color: const Color(0xFF2F6BFF), borderRadius: BorderRadius.circular(4))),
         const SizedBox(width: 10),
-        const Text('By Country / Continent', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+        const Text(_tr('byCountry'), style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
       ]),
       const SizedBox(height: 13),
       SizedBox(height: 82, child: ListView.separated(
@@ -509,7 +544,7 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
             focusColor: const Color(0x553F66FF), borderRadius: BorderRadius.circular(14),
             onTap: () {
               setState(() {
-                _search = region.name == 'All Countries' ? '' : region.name.toLowerCase();
+                _search = region.name == _tr('allCountries') ? '' : region.name.toLowerCase();
                 _searchController.text = _search; _selectedCategory = 'All';
               });
             },
@@ -535,7 +570,7 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
   Widget _searchSection() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const Text('Find your next favourite channel',
+      const Text(_tr('searchNext'),
           style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
       const SizedBox(height: 9),
       TextField(
@@ -543,7 +578,7 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
         textInputAction: TextInputAction.search,
         onChanged: (value) => setState(() => _search = value.trim()),
         decoration: InputDecoration(
-          hintText: 'Search channels, countries or genres...',
+          hintText: _tr('searchHint'),
           prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF42CDBB)),
           suffixIcon: _search.isEmpty ? null : IconButton(
             tooltip: 'Futa utafutaji',
@@ -574,7 +609,7 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
   );
 
   Widget _sectionTitle(int count) => Row(children: [
-    const Text('Live TV Channels', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+    const Text(_tr('liveChannels'), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
     const SizedBox(width: 9),
     Text('$count', style: const TextStyle(color: Color(0xFF42CDBB), fontWeight: FontWeight.w800)),
     const Spacer(),
@@ -707,11 +742,11 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
     },
     backgroundColor: const Color(0xFF111A2A),
     destinations: const [
-      NavigationDestination(icon: Icon(Icons.home_rounded), label: 'Home'),
-      NavigationDestination(icon: Icon(Icons.live_tv_rounded), label: 'Live TV'),
+      NavigationDestination(icon: Icon(Icons.home_rounded), label: _tr('home')),
+      NavigationDestination(icon: Icon(Icons.live_tv_rounded), label: _tr('live')),
       NavigationDestination(icon: Icon(Icons.category_rounded), label: 'Browse'),
       NavigationDestination(icon: Icon(Icons.favorite_rounded), label: 'Saved'),
-      NavigationDestination(icon: Icon(Icons.sports_rounded), label: 'Sports'),
+      NavigationDestination(icon: Icon(Icons.sports_rounded), label: _tr('sports')),
     ],
   );
 }
