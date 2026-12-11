@@ -44,12 +44,14 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
   String _search = '';
   String _selectedCategory = 'All';
   late final Future<List<Channel>> _channelsFuture;
+  late final Future<List<Channel>> _moviesFuture;
   late final Future<List<Map<String, dynamic>>> _streamfreeFuture;
 
   @override
   void initState() {
     super.initState();
     _channelsFuture = _repository.loadChannels();
+    _moviesFuture = _repository.loadRemoteMovies();
     _streamfreeFuture = _repository.loadStreamfreeStreams();
   }
 
@@ -107,6 +109,8 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
                             else
                               _channelGrid(filtered, wide),
                             const SizedBox(height: 30),
+                            _moviesSection(wide),
+                            const SizedBox(height: 30),
                             _streamfreeSection(wide),
                             if (!wide) ...[
                               const SizedBox(height: 24),
@@ -125,6 +129,39 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
       ),
     );
   }
+
+  Widget _moviesSection(bool wide) => FutureBuilder<List<Channel>>(
+    future: _moviesFuture,
+    builder: (context, snapshot) {
+      final movies = snapshot.data ?? const <Channel>[];
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            const Text('MOVIES', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+            const SizedBox(width: 10),
+            const Icon(Icons.movie_creation_outlined, color: Color(0xFF42CDBB), size: 18),
+            const Spacer(),
+            Text(snapshot.connectionState == ConnectionState.waiting
+                ? 'Loading…' : '${movies.length} titles',
+              style: const TextStyle(color: Color(0xFF91A0B4), fontSize: 12)),
+          ]),
+          const SizedBox(height: 8),
+          const Text('Movies are updated online from M3U playlists.',
+            style: TextStyle(color: Color(0xFF91A0B4), fontSize: 12)),
+          const SizedBox(height: 14),
+          if (snapshot.connectionState == ConnectionState.waiting)
+            const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator()))
+          else if (snapshot.hasError)
+            _message('Movies could not be loaded. Please check the remote playlist settings.')
+          else if (movies.isEmpty)
+            _message('No movie playlists configured yet. Add an M3U URL under movies.playlists in the remote config.')
+          else
+            _channelGrid(movies, wide),
+        ],
+      );
+    },
+  );
 
   Widget _streamfreeSection(bool wide) => FutureBuilder<List<Map<String, dynamic>>>(
     future: _streamfreeFuture,
