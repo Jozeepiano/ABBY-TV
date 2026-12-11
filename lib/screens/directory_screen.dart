@@ -71,7 +71,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
     'ar': {'live':'بث مباشر','movies':'أفلام','series':'مسلسلات','categories':'التصنيفات','favorites':'مكتبتي','search':'ابحث عن القنوات...','movieSearch':'ابحث عن الأفلام...'},
     'es': {'live':'TV en directo','movies':'Películas','series':'Series','categories':'Categorías','favorites':'Mi biblioteca','search':'Buscar canales...','movieSearch':'Buscar películas...'},
     'pt': {'live':'TV ao vivo','movies':'Filmes','series':'Séries','categories':'Categorias','favorites':'Minha biblioteca','search':'Pesquisar canais...','movieSearch':'Pesquisar filmes...'},
-  }[language]?[key] ?? key);
+  }[widget.language]?[key] ?? key);
 
   String get _title {
     if (widget.mode == DirectoryMode.categories) return _tr('categories');
