@@ -58,6 +58,8 @@ class ChannelRepository {
             streamUrl: channel.streamUrl,
             tvgId: channel.tvgId,
             isVerified: channel.isVerified,
+            httpHeaders: channel.httpHeaders,
+            streamFormat: channel.streamFormat,
           ));
         }
       } catch (_) {
@@ -122,9 +124,16 @@ class ChannelRepository {
       throw Exception('Hakuna playlist iliyoweza kupakiwa.');
     }
     final guideFuture = _loadEpg();
-    final reachable = await _filterReachableChannels(allChannels);
     final guide = await guideFuture;
-    return _attachEpg(reachable, guide);
+    return _attachEpg(allChannels, guide);
+  }
+
+  String? _inferStreamFormat(Uri uri) {
+    final path = uri.path.toLowerCase();
+    if (path.endsWith('.m3u8')) return 'hls';
+    if (path.endsWith('.mpd')) return 'dash';
+    if (path.endsWith('.ism') || path.contains('.ism/manifest')) return 'smooth';
+    return null;
   }
 
   Future<List<Channel>> _filterReachableChannels(List<Channel> channels) async {
@@ -148,11 +157,9 @@ class ChannelRepository {
     final client = http.Client();
     try {
       final request = http.Request('GET', Uri.parse(rawUrl))
-        ..headers.addAll(const {
-          'Range': 'bytes=0-1023',
-          'Accept': '*/*',
-          'User-Agent': 'ABBY-TV/1.0',
-        });
+        ..headers.addAll(channel.httpHeaders)
+        ..headers.putIfAbsent('Accept', () => '*/*')
+        ..headers.putIfAbsent('User-Agent', () => 'ESPOIR-TV/1.0');
       final response = await client.send(request).timeout(const Duration(seconds: 5));
       final accepted = response.statusCode == 200 || response.statusCode == 206;
       await response.stream.listen((_) {}).cancel();
@@ -172,6 +179,8 @@ class ChannelRepository {
     String? pendingGroup;
     String? pendingLogo;
     String? pendingTvgId;
+    String? pendingFormat;
+    final pendingHeaders = <String, String>{};
 
     for (final rawLine in lines) {
       final line = rawLine.trim();
@@ -193,6 +202,44 @@ class ChannelRepository {
         pendingGroup = attributes['group-title']?.trim();
         pendingLogo = attributes['tvg-logo']?.trim();
         pendingTvgId = attributes['tvg-id']?.trim();
+        pendingHeaders.clear();
+        pendingFormat = attributes['format'] ?? attributes['type'];
+        for (final entry in attributes.entries) {
+          final key = entry.key.toLowerCase();
+          final value = entry.value.trim();
+          if (value.isEmpty) continue;
+          if (key.startsWith('http-')) {
+            pendingHeaders[key.substring(5)] = value;
+          } else if (const ['user-agent', 'referer', 'referrer', 'origin', 'cookie', 'authorization'].contains(key)) {
+            pendingHeaders[key == 'referrer' ? 'Referer' : key == 'user-agent' ? 'User-Agent' : key[0].toUpperCase() + key.substring(1)] = value;
+          }
+        }
+        continue;
+      }
+
+      if (line.startsWith('#EXTVLCOPT:')) {
+        final option = line.substring('#EXTVLCOPT:'.length);
+        final split = option.indexOf('=');
+        if (split > 0) {
+          final key = option.substring(0, split).trim().toLowerCase();
+          final value = option.substring(split + 1).trim();
+          if (key == 'http-user-agent' || key == 'http-referrer' || key == 'http-origin') {
+            final header = key == 'http-user-agent' ? 'User-Agent' : key == 'http-referrer' ? 'Referer' : 'Origin';
+            pendingHeaders[header] = value;
+          }
+        }
+        continue;
+      }
+
+      if (line.startsWith('#EXTHTTP:')) {
+        try {
+          final decoded = jsonDecode(line.substring('#EXTHTTP:'.length));
+          if (decoded is Map) {
+            decoded.forEach((key, value) => pendingHeaders[key.toString()] = value.toString());
+          }
+        } catch (_) {
+          // Ignore malformed optional header metadata.
+        }
         continue;
       }
 
@@ -206,6 +253,8 @@ class ChannelRepository {
         pendingGroup = null;
         pendingLogo = null;
         pendingTvgId = null;
+        pendingFormat = null;
+        pendingHeaders.clear();
         continue;
       }
 
@@ -222,6 +271,8 @@ class ChannelRepository {
           streamUrl: line,
           tvgId: pendingTvgId == null || pendingTvgId!.isEmpty ? null : pendingTvgId,
           isVerified: false,
+          httpHeaders: Map<String, String>.from(pendingHeaders),
+          streamFormat: pendingFormat ?? _inferStreamFormat(uri),
         ));
       }
 
@@ -229,6 +280,8 @@ class ChannelRepository {
       pendingGroup = null;
       pendingLogo = null;
       pendingTvgId = null;
+      pendingFormat = null;
+      pendingHeaders.clear();
     }
 
     return channels;
@@ -337,6 +390,8 @@ class ChannelRepository {
         nowPlaying: current?.title,
         nextPlaying: next?.title,
         isVerified: channel.isVerified,
+        httpHeaders: channel.httpHeaders,
+        streamFormat: channel.streamFormat,
       );
     }).toList(growable: false);
   }
