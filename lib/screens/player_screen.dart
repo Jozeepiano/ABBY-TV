@@ -46,7 +46,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     'ar': {'source':'اختر المصدر','notStarted':'لم يبدأ المصدر.','sources':'المصادر'},
     'es': {'source':'Elegir fuente','notStarted':'La fuente no ha iniciado.','sources':'Fuentes'},
     'pt': {'source':'Escolher fonte','notStarted':'A fonte não iniciou.','sources':'Fontes'},
-  }[language]?[key] ?? key);
+  }[widget.language]?[key] ?? key);
 
   @override
   void initState() {
