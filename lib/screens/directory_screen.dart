@@ -173,7 +173,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
           final visible = channels.where((channel) {
             final matchesCategory = widget.category == null || channel.category == widget.category;
             final matchesMode = widget.mode == DirectoryMode.movies
-                ? _isMovieChannel(channel)
+                ? true
                 : widget.mode == DirectoryMode.series
                     ? _isSeriesChannel(channel)
                     : widget.mode == DirectoryMode.live && widget.category == null
