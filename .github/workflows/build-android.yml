@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - espoir-tv-build
+      - integration/build170-remote-movies
   workflow_dispatch:
     inputs:
       mode:
