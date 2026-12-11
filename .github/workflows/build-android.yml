@@ -1,4 +1,4 @@
-name: Build ABBY TV APK
+name: Build ESPOIR TV APK
 
 on:
   workflow_dispatch:
@@ -31,7 +31,7 @@ jobs:
       - name: Set Android application ID and app label
         run: |
           sed -i "s/applicationId = \"com.abbytv.app\"/applicationId = \"com.abbytv.app\"/" android/app/build.gradle.kts || true
-          sed -i 's/android:label="app"/android:label="ABBY TV"/' android/app/src/main/AndroidManifest.xml
+          sed -i 's/android:label="app"/android:label="ESPOIR TV"/' android/app/src/main/AndroidManifest.xml
 
       - name: Configure internet and Android TV support
         run: |
@@ -52,7 +52,7 @@ jobs:
               root.insert(2, ET.Element("uses-feature", {ns + "name": "android.hardware.touchscreen", ns + "required": "false"}))
           app = root.find("application")
           if app is not None:
-              app.set(ns + "label", "ABBY TV")
+              app.set(ns + "label", "ESPOIR TV")
               app.set(ns + "usesCleartextTraffic", "true")
               for activity in app.findall("activity"):
                   for intent in activity.findall("intent-filter"):
@@ -79,5 +79,5 @@ jobs:
         if: inputs.mode == 'build'
         uses: actions/upload-artifact@v4
         with:
-          name: abby-tv-release
+          name: espoir-tv-release
           path: build/app/outputs/flutter-apk/app-release.apk
