@@ -32,7 +32,7 @@ class _SportsScreenState extends State<SportsScreen> {
           Padding(
             padding: const EdgeInsets.only(right: 16),
             child: Center(
-              child: Text('ABBY TV', style: TextStyle(
+              child: Text('ESPOIR TV', style: TextStyle(
                 color: Theme.of(context).colorScheme.primary,
                 fontWeight: FontWeight.w900,
                 letterSpacing: 1.2,
