@@ -14,6 +14,7 @@ class PlayerScreen extends StatefulWidget {
     this.streamfreeKey,
     this.matchTimestamp,
     this.otvToken,
+    this.language = 'sw',
   });
 
   final Channel channel;
@@ -21,6 +22,7 @@ class PlayerScreen extends StatefulWidget {
   final String? streamfreeKey;
   final String? matchTimestamp;
   final String? otvToken;
+  final String language;
   bool get isStreamfree => streamfreeKey != null && streamfreeCategory != null;
 
   @override
@@ -35,6 +37,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
   String? _error;
   bool _loading = true;
   int _sourceIndex = 0;
+  String _t(String key) => ({
+    'sw': {'source':'Chagua chanzo','sourceCount':'Vyanzo','sourceLabel':'Chanzo','notStarted':'Chanzo hakijaanza.'},
+    'en': {'source':'Choose source','sourceCount':'Sources','sourceLabel':'Source','notStarted':'Source has not started.'},
+    'fr': {'source':'Choisir la source','sourceCount':'Sources','sourceLabel':'Source','notStarted':'La source n’a pas démarré.'},
+    'ar': {'source':'اختر المصدر','sourceCount':'المصادر','sourceLabel':'المصدر','notStarted':'لم يبدأ المصدر.'},
+    'es': {'source':'Elegir fuente','sourceCount':'Fuentes','sourceLabel':'Fuente','notStarted':'La fuente no ha iniciado.'},
+    'pt': {'source':'Escolher fonte','sourceCount':'Fontes','sourceLabel':'Fonte','notStarted':'A fonte não iniciou.'}
+  }[widget.language]?[key] ?? key);
 
   @override
   void initState() {
@@ -223,13 +233,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
         actions: [
           if (_sources.length > 1)
             PopupMenuButton<int>(
-              tooltip: 'Chagua source',
+              tooltip: _t('source'),
               onSelected: _playSource,
               itemBuilder: (context) => [
                 for (var i = 0; i < _sources.length; i++)
                   PopupMenuItem(
                     value: i,
-                    child: Text(_sources[i].label ?? 'Source ${i + 1}'),
+                    child: Text(_sources[i].label ?? '${_t('sourceLabel')} ${i + 1}'),
                   ),
               ],
             ),
@@ -285,7 +295,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                         ),
                                       ],
                                     )
-                                  : const Text('Source haijaanza.',
+                                  : Text(_t('notStarted'),
                                       style: TextStyle(color: Colors.white)),
                 ),
               ),
@@ -295,7 +305,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
             Padding(
               padding: const EdgeInsets.all(12),
               child: Text(
-                'Sources: ${_sources.length} • Source ${_sourceIndex + 1}',
+                '${_t('sourceCount')}: ${_sources.length} • ${_t('sourceLabel')} ${_sourceIndex + 1}',
                 style: const TextStyle(color: Colors.white70),
               ),
             ),
