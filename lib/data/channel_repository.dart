@@ -209,9 +209,24 @@ class ChannelRepository {
           final value = entry.value.trim();
           if (value.isEmpty) continue;
           if (key.startsWith('http-')) {
-            pendingHeaders[key.substring(5)] = value;
+            final headerName = switch (key) {
+              'http-user-agent' => 'User-Agent',
+              'http-referrer' => 'Referer',
+              'http-origin' => 'Origin',
+              'http-cookie' => 'Cookie',
+              'http-authorization' => 'Authorization',
+              _ => key.substring(5),
+            };
+            pendingHeaders[headerName] = value;
           } else if (const ['user-agent', 'referer', 'referrer', 'origin', 'cookie', 'authorization'].contains(key)) {
-            pendingHeaders[key == 'referrer' ? 'Referer' : key == 'user-agent' ? 'User-Agent' : key[0].toUpperCase() + key.substring(1)] = value;
+            final headerName = switch (key) {
+              'user-agent' => 'User-Agent',
+              'referer' || 'referrer' => 'Referer',
+              'origin' => 'Origin',
+              'cookie' => 'Cookie',
+              _ => 'Authorization',
+            };
+            pendingHeaders[headerName] = value;
           }
         }
         continue;
