@@ -195,10 +195,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   String? _inferFormat(String? url) {
     if (url == null) return null;
-    final path = Uri.tryParse(url)?.path.toLowerCase() ?? url.toLowerCase();
-    if (path.endsWith('.m3u8')) return 'HLS';
-    if (path.endsWith('.mpd')) return 'DASH';
-    if (path.contains('.ism/manifest')) return 'Smooth Streaming';
+    final uri = Uri.tryParse(url);
+    final path = uri?.path.toLowerCase() ?? url.toLowerCase();
+    final nested = uri?.queryParameters.values.join(' ').toLowerCase() ?? '';
+    final probe = '$path $nested';
+    if (probe.contains('.m3u8')) return 'HLS';
+    if (probe.contains('.mpd')) return 'DASH';
+    if (probe.contains('.ism/manifest')) return 'Smooth Streaming';
     if (path.endsWith('.mp4')) return 'MP4';
     if (path.endsWith('.ts')) return 'MPEG-TS';
     return null;
