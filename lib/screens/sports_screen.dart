@@ -231,7 +231,7 @@ class _SportsScreenState extends State<SportsScreen> {
                               child: InkWell(
                                 autofocus: index == 0,
                                 onTap: () => Navigator.of(context).push(
-                                  MaterialPageRoute(builder: (_) => PlayerScreen(channel: channel)),
+                                  MaterialPageRoute(builder: (_) => PlayerScreen(channel: channel, language: widget.language)),
                                 ),
                                 child: Padding(
                                   padding: const EdgeInsets.all(14),
