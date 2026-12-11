@@ -399,6 +399,8 @@ List<Channel> _parseM3uInBackground(String content) {
   String? pendingGroup;
   String? pendingLogo;
   String? pendingTvgId;
+  String? pendingFormat;
+  final pendingHeaders = <String, String>{};
 
   for (final rawLine in lines) {
     final line = rawLine.trim();
@@ -420,9 +422,45 @@ List<Channel> _parseM3uInBackground(String content) {
       pendingGroup = attributes['group-title']?.trim();
       pendingLogo = attributes['tvg-logo']?.trim();
       pendingTvgId = attributes['tvg-id']?.trim();
+      pendingFormat = attributes['format'] ?? attributes['type'];
+      pendingHeaders.clear();
+      for (final entry in attributes.entries) {
+        final key = entry.key.toLowerCase();
+        if (key.startsWith('http-')) {
+          final header = switch (key) {
+            'http-user-agent' => 'User-Agent',
+            'http-referrer' => 'Referer',
+            'http-origin' => 'Origin',
+            'http-cookie' => 'Cookie',
+            _ => key.substring(5),
+          };
+          pendingHeaders[header] = entry.value;
+        }
+      }
       continue;
     }
 
+    if (line.startsWith('#EXTVLCOPT:')) {
+      final option = line.substring('#EXTVLCOPT:'.length);
+      final split = option.indexOf('=');
+      if (split > 0) {
+        final key = option.substring(0, split).trim().toLowerCase();
+        final value = option.substring(split + 1).trim();
+        if (key == 'http-user-agent') pendingHeaders['User-Agent'] = value;
+        if (key == 'http-referrer') pendingHeaders['Referer'] = value;
+        if (key == 'http-origin') pendingHeaders['Origin'] = value;
+      }
+      continue;
+    }
+    if (line.startsWith('#EXTHTTP:')) {
+      try {
+        final decoded = jsonDecode(line.substring('#EXTHTTP:'.length));
+        if (decoded is Map) {
+          decoded.forEach((key, value) => pendingHeaders[key.toString()] = value.toString());
+        }
+      } catch (_) {}
+      continue;
+    }
     if (line.startsWith('#')) continue;
     if (pendingName == null) continue;
 
@@ -433,6 +471,8 @@ List<Channel> _parseM3uInBackground(String content) {
       pendingGroup = null;
       pendingLogo = null;
       pendingTvgId = null;
+      pendingFormat = null;
+      pendingHeaders.clear();
       continue;
     }
 
@@ -449,6 +489,8 @@ List<Channel> _parseM3uInBackground(String content) {
         streamUrl: line,
         tvgId: pendingTvgId == null || pendingTvgId!.isEmpty ? null : pendingTvgId,
         isVerified: false,
+        httpHeaders: Map<String, String>.from(pendingHeaders),
+        streamFormat: pendingFormat ?? (uri.path.toLowerCase().endsWith('.mpd') ? 'dash' : uri.path.toLowerCase().endsWith('.m3u8') ? 'hls' : null),
       ));
     }
 
@@ -456,6 +498,8 @@ List<Channel> _parseM3uInBackground(String content) {
     pendingGroup = null;
     pendingLogo = null;
     pendingTvgId = null;
+    pendingFormat = null;
+    pendingHeaders.clear();
   }
 
   return channels;
