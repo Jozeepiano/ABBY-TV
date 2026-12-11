@@ -253,6 +253,7 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
                         streamfreeCategory: category,
                         streamfreeKey: key,
                         matchTimestamp: timestamp,
+                        language: _language,
                       )));
                     },
                     borderRadius: BorderRadius.circular(16),
@@ -365,7 +366,7 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
         onTap: () {
           setState(() => _selectedTab = index);
           if (index == 4) {
-            Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SportsScreen()));
+            Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SportsScreen(language: _language)));
           } else if (index >= 5 && index <= 8) {
             final term = const {5:'news',6:'movie',7:'series',8:'entertainment'}[index]!;
             setState(() { _search = term; _searchController.text = term; });
@@ -486,7 +487,7 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
           autofocus: false, focusColor: Colors.white24, borderRadius: BorderRadius.circular(16),
           onTap: () {
             if (index == 1) {
-              Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SportsScreen()));
+              Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SportsScreen(language: _language)));
             } else if (item.term.isEmpty) {
               setState(() { _search = ''; _searchController.clear(); _selectedCategory = 'All'; });
             } else {
@@ -655,7 +656,7 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
             autofocus: false,
             focusColor: const Color(0x553F66FF),
             hoverColor: const Color(0x332F6BFF),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlayerScreen(channel: channel))),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlayerScreen(channel: channel, language: _language))),
             borderRadius: BorderRadius.circular(17),
             child: Container(
               padding: const EdgeInsets.all(14),
@@ -737,7 +738,7 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
     onDestinationSelected: (value) {
       setState(() => _selectedTab = value);
       if (value == 4) {
-        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SportsScreen()));
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SportsScreen(language: _language)));
       }
     },
     backgroundColor: const Color(0xFF111A2A),
