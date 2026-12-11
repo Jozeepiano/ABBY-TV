@@ -5,42 +5,43 @@ import 'models/channel.dart';
 import 'screens/player_screen.dart';
 import 'screens/sports_screen.dart';
 
-void main() => runApp(const AbbyTvApp());
+void main() => runApp(const EspoirTvApp());
 
-class AbbyTvApp extends StatelessWidget {
-  const AbbyTvApp({super.key});
+class EspoirTvApp extends StatelessWidget {
+  const EspoirTvApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'ABBY TV',
+      title: 'ESPOIR TV',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
         brightness: Brightness.dark,
-        scaffoldBackgroundColor: const Color(0xFF080B14),
+        scaffoldBackgroundColor: const Color(0xFF05060A),
         colorScheme: ColorScheme.fromSeed(
           seedColor: const Color(0xFF8B7CFF),
           brightness: Brightness.dark,
           surface: const Color(0xFF111725),
         ),
       ),
-      home: const AbbyHomePage(),
+      home: const EspoirHomePage(),
     );
   }
 }
 
-class AbbyHomePage extends StatefulWidget {
-  const AbbyHomePage({super.key});
+class EspoirHomePage extends StatefulWidget {
+  const EspoirHomePage({super.key});
 
   @override
-  State<AbbyHomePage> createState() => _AbbyHomePageState();
+  State<EspoirHomePage> createState() => _EspoirHomePageState();
 }
 
-class _AbbyHomePageState extends State<AbbyHomePage> {
+class _EspoirHomePageState extends State<EspoirHomePage> {
   final _repository = ChannelRepository();
   final _searchController = TextEditingController();
   int _selectedTab = 0;
+  bool _sidebarExpanded = false;
   String _search = '';
   String _selectedCategory = 'All';
   late final Future<List<Channel>> _channelsFuture;
@@ -84,12 +85,16 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
                   return CustomScrollView(
                     slivers: [
                       SliverPadding(
-                        padding: EdgeInsets.fromLTRB(wide ? 36 : 20, 24, wide ? 36 : 20, 28),
+                        padding: EdgeInsets.fromLTRB(wide ? 28 : 18, 22, wide ? 30 : 18, 28),
                         sliver: SliverList(
                           delegate: SliverChildListDelegate([
                             _topBar(wide),
                             const SizedBox(height: 28),
                             _hero(wide),
+                            const SizedBox(height: 22),
+                            _categoryTiles(categories, wide),
+                            const SizedBox(height: 28),
+                            _continentsSection(wide),
                             const SizedBox(height: 28),
                             _sectionTitle(filtered.length),
                             const SizedBox(height: 16),
@@ -138,7 +143,7 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            const Text('MOVIES', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+            const Text('Movies & Cinema', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
             const SizedBox(width: 10),
             const Icon(Icons.movie_creation_outlined, color: Color(0xFF42CDBB), size: 18),
             const Spacer(),
@@ -171,7 +176,7 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            const Text('LIVE SPORTS', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+            const Text('Live Sports', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
             const SizedBox(width: 10),
             const Icon(Icons.circle, color: Color(0xFFE85D5D), size: 9),
             const Spacer(),
@@ -253,84 +258,103 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
     },
   );
 
-  Widget _sideNavigation() => Container(
-    width: 230,
-    padding: const EdgeInsets.fromLTRB(22, 28, 16, 20),
-    decoration: const BoxDecoration(
-      color: Color(0xFF0C111D),
-      border: Border(right: BorderSide(color: Color(0xFF202B3D))),
-    ),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _brand(),
-      const SizedBox(height: 48),
-      const Text('MENU', style: TextStyle(color: Color(0xFF8290A6), fontSize: 10, letterSpacing: 1.8, fontWeight: FontWeight.w800)),
-      const SizedBox(height: 16),
-      _navItem(Icons.grid_view_rounded, 'Discover', 0),
+  Widget _sideNavigation() => AnimatedContainer(
+    duration: const Duration(milliseconds: 220), curve: Curves.easeOutCubic,
+    width: _sidebarExpanded ? 224 : 82,
+    padding: EdgeInsets.fromLTRB(_sidebarExpanded ? 17 : 12, 22, _sidebarExpanded ? 14 : 12, 18),
+    decoration: const BoxDecoration(color: Color(0xFF10121A),
+      border: Border(right: BorderSide(color: Color(0xFF242638)))),
+    child: Column(crossAxisAlignment: _sidebarExpanded ? CrossAxisAlignment.start : CrossAxisAlignment.center, children: [
+      _brand(compact: !_sidebarExpanded),
+      const SizedBox(height: 22),
+      Align(alignment: _sidebarExpanded ? Alignment.centerRight : Alignment.center,
+        child: IconButton(autofocus: true, tooltip: _sidebarExpanded ? 'Collapse menu' : 'Expand menu',
+          onPressed: () => setState(() => _sidebarExpanded = !_sidebarExpanded),
+          icon: Icon(_sidebarExpanded ? Icons.keyboard_double_arrow_left_rounded : Icons.menu_rounded,
+            color: const Color(0xFFB7B9D0), size: 23))),
+      if (_sidebarExpanded) ...[
+        const SizedBox(height: 10),
+        const Align(alignment: Alignment.centerLeft, child: Text('MENU',
+          style: TextStyle(color: Color(0xFF8588A0), fontSize: 10, letterSpacing: 1.8, fontWeight: FontWeight.w800))),
+      ],
+      const SizedBox(height: 14),
+      _navItem(Icons.home_rounded, 'Home', 0),
       _navItem(Icons.live_tv_rounded, 'Live TV', 1),
-      _navItem(Icons.explore_outlined, 'Categories', 2),
-      _navItem(Icons.bookmark_border_rounded, 'My Library', 3),
-      _navItem(Icons.sports_rounded, 'Sports', 4),
+      _navItem(Icons.sports_soccer_rounded, 'Sports', 4),
+      _navItem(Icons.newspaper_rounded, 'News', 5),
+      _navItem(Icons.movie_creation_outlined, 'Movies', 6),
+      _navItem(Icons.video_library_outlined, 'TV Shows', 7),
+      _navItem(Icons.auto_awesome_rounded, 'Entertainment', 8),
+      _navItem(Icons.public_rounded, 'By Country', 9),
+      _navItem(Icons.category_rounded, 'Categories', 2),
+      _navItem(Icons.favorite_border_rounded, 'Favorites', 3),
       const Spacer(),
-      Container(
-        padding: const EdgeInsets.all(15),
-        decoration: BoxDecoration(color: const Color(0xFF141C2B), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFF29354A))),
+      if (_sidebarExpanded) Container(width: double.infinity, padding: const EdgeInsets.all(13),
+        decoration: BoxDecoration(color: const Color(0xFF1A1B2B), borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFF303149))),
         child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(Icons.public_rounded, color: Color(0xFF8B7CFF), size: 22),
-          SizedBox(height: 12),
-          Text('Entertainment without borders.', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, height: 1.4)),
-          SizedBox(height: 5),
-          Text('Discover more. Watch anywhere.', style: TextStyle(color: Color(0xFF8D9AAF), fontSize: 10)),
-        ]),
-      ),
-      const SizedBox(height: 18),
-      const Text('ABBY TV  •  YOUR WORLD', style: TextStyle(color: Color(0xFF566277), fontSize: 9, letterSpacing: .7)),
+          Icon(Icons.public_rounded, color: Color(0xFF8B5CF6), size: 21), SizedBox(height: 9),
+          Text('Your world of entertainment.', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, height: 1.35)),
+        ])),
+      const SizedBox(height: 12),
+      if (_sidebarExpanded) const Text('ESPOIR TV  •  YOUR WORLD',
+        style: TextStyle(color: Color(0xFF62657B), fontSize: 8, letterSpacing: .6)),
     ]),
   );
 
-  Widget _brand() => Row(children: [
-    Container(
-      width: 40, height: 40,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(13),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft, end: Alignment.bottomRight,
-          colors: [Color(0xFF8B7CFF), Color(0xFF4FBAE8)],
-        ),
-      ),
-      child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 29),
-    ),
-    const SizedBox(width: 11),
-    const Text('ABBY', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: 1.4)),
-    const SizedBox(width: 5),
-    const Text('TV', style: TextStyle(fontSize: 19, color: Color(0xFF8B7CFF), fontWeight: FontWeight.w900, letterSpacing: 1.2)),
-  ]);
+  Widget _brand({bool compact = false}) => Row(
+    mainAxisAlignment: compact ? MainAxisAlignment.center : MainAxisAlignment.start,
+    children: [
+      Container(width: 42, height: 42,
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(13),
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+            colors: [Color(0xFF2F6BFF), Color(0xFF8B5CF6)]),
+          boxShadow: const [BoxShadow(color: Color(0x552F6BFF), blurRadius: 16, offset: Offset(0, 5))]),
+        child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 30)),
+      if (!compact) ...[
+        const SizedBox(width: 10),
+        const Text('ESPOIR', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: 1.1)),
+        const SizedBox(width: 4),
+        const Text('TV', style: TextStyle(fontSize: 17, color: Color(0xFF8B5CF6), fontWeight: FontWeight.w900)),
+      ],
+    ],
+  );
 
   Widget _navItem(IconData icon, String label, int index) {
     final active = _selectedTab == index;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: InkWell(
-        autofocus: index == 0,
+    final expanded = _sidebarExpanded;
+    return Padding(padding: const EdgeInsets.only(bottom: 6),
+      child: Tooltip(message: label, child: InkWell(
         onTap: () {
           setState(() => _selectedTab = index);
           if (index == 4) {
             Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SportsScreen()));
+          } else if (index >= 5 && index <= 8) {
+            final term = const {5:'news',6:'movie',7:'series',8:'entertainment'}[index]!;
+            setState(() { _search = term; _searchController.text = term; });
+          } else {
+            setState(() { _search = ''; _searchController.clear(); _selectedCategory = 'All'; });
           }
         },
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
+        borderRadius: BorderRadius.circular(12), focusColor: const Color(0x553F66FF),
+        hoverColor: const Color(0x332F6BFF),
+        child: AnimatedContainer(duration: const Duration(milliseconds: 150), width: double.infinity,
+          padding: EdgeInsets.symmetric(horizontal: expanded ? 12 : 0, vertical: 13),
           decoration: BoxDecoration(
-            color: active ? const Color(0xFF183B4B) : Colors.transparent,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Row(children: [
-            Icon(icon, size: 19, color: active ? const Color(0xFF45D8C6) : const Color(0xFF9AA8BC)),
-            const SizedBox(width: 12),
-            Text(label, style: TextStyle(color: active ? Colors.white : const Color(0xFFB6C1D1), fontWeight: active ? FontWeight.w700 : FontWeight.w500)),
+            gradient: active ? const LinearGradient(colors: [Color(0xFF263D78), Color(0xFF38265F)]) : null,
+            color: active ? null : Colors.transparent, borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: active ? const Color(0xFF5369B8) : Colors.transparent)),
+          child: Row(mainAxisAlignment: expanded ? MainAxisAlignment.start : MainAxisAlignment.center, children: [
+            Icon(icon, size: 20, color: active ? Colors.white : const Color(0xFFA7A9C0)),
+            if (expanded) ...[
+              const SizedBox(width: 12),
+              Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: active ? Colors.white : const Color(0xFFC1C2D3),
+                  fontWeight: active ? FontWeight.w800 : FontWeight.w500, fontSize: 12))),
+            ],
           ]),
         ),
-      ),
+      )),
     );
   }
 
@@ -347,7 +371,7 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
             controller: _searchController,
             onChanged: (value) => setState(() => _search = value),
             decoration: InputDecoration(
-              hintText: 'Search channels',
+              hintText: 'Search channels, movies and shows',
               prefixIcon: const Icon(Icons.search_rounded),
               filled: true,
               fillColor: const Color(0xFF111A2A),
@@ -370,9 +394,9 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
       borderRadius: BorderRadius.circular(25),
       gradient: const LinearGradient(
         begin: Alignment.topLeft, end: Alignment.bottomRight,
-        colors: [Color(0xFF29244F), Color(0xFF191F3A), Color(0xFF101A2B)],
+        colors: [Color(0xFF172B62), Color(0xFF29204F), Color(0xFF111522)],
       ),
-      border: Border.all(color: const Color(0xFF39365F)),
+      border: Border.all(color: const Color(0xFF41436E)),
     ),
     child: Stack(children: [
       Positioned(right: -18, top: -45,
@@ -383,20 +407,20 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(color: const Color(0xFF56E0C0).withOpacity(.12), borderRadius: BorderRadius.circular(30)),
-            child: const Text('YOUR WORLD OF ENTERTAINMENT',
+            child: const Text('DIVERTISSEMENT  •  INFORMATION  •  INSPIRATION',
               style: TextStyle(color: Color(0xFF56E0C0), fontSize: 9, letterSpacing: 1.2, fontWeight: FontWeight.w900)),
           ),
           const SizedBox(height: 19),
-          Text('ENTERTAINMENT.\nWITHOUT LIMITS.',
+          Text('ESPOIR TV\nVOTRE TÉLÉVISION\nEN UN SEUL ENDROIT',
             style: TextStyle(fontSize: wide ? 37 : 29, height: 1.08, fontWeight: FontWeight.w900, letterSpacing: -.7)),
           const SizedBox(height: 12),
-          const Text('Discover live television and channels from across the world.',
+          const Text('Live TV, sports, news, movies and entertainment from around the world.',
             style: TextStyle(color: Color(0xFFB8C1D5), fontSize: 13, height: 1.55)),
           const SizedBox(height: 20),
           FilledButton.icon(
             onPressed: () => setState(() => _selectedTab = 1),
             icon: const Icon(Icons.play_arrow_rounded, size: 19),
-            label: const Text('Explore live TV'),
+            label: const Text('Watch Live TV'),
             style: FilledButton.styleFrom(backgroundColor: const Color(0xFF8B7CFF), foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 14)),
           ),
@@ -404,6 +428,105 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
       ),
     ]),
   );
+
+  Widget _categoryTiles(List<String> categories, bool wide) {
+    final tiles = <({String title, String subtitle, IconData icon, List<Color> colors, String term})>[
+      (title: 'Live TV', subtitle: 'All live channels', icon: Icons.live_tv_rounded, colors: [Color(0xFF1F65C8), Color(0xFF283A86)], term: ''),
+      (title: 'Sports', subtitle: 'Live & replay', icon: Icons.sports_soccer_rounded, colors: [Color(0xFF167B65), Color(0xFF174D50)], term: 'sports'),
+      (title: 'News', subtitle: 'World updates', icon: Icons.newspaper_rounded, colors: [Color(0xFFB13B48), Color(0xFF6C263E)], term: 'news'),
+      (title: 'Movies', subtitle: 'Movies on demand', icon: Icons.movie_creation_rounded, colors: [Color(0xFF7042B9), Color(0xFF3D2A78)], term: 'movie'),
+      (title: 'TV Shows', subtitle: 'Series & episodes', icon: Icons.video_library_rounded, colors: [Color(0xFFB27A20), Color(0xFF70451E)], term: 'series'),
+      (title: 'Entertainment', subtitle: 'Culture & lifestyle', icon: Icons.auto_awesome_rounded, colors: [Color(0xFF148A9B), Color(0xFF205B7D)], term: 'entertainment'),
+    ];
+    return SizedBox(height: 112, child: ListView.separated(
+      scrollDirection: Axis.horizontal, itemCount: tiles.length,
+      separatorBuilder: (_, __) => const SizedBox(width: 12),
+      itemBuilder: (context, index) {
+        final item = tiles[index];
+        return SizedBox(width: wide ? 176 : 148, child: InkWell(
+          autofocus: index == 0, focusColor: Colors.white24, borderRadius: BorderRadius.circular(16),
+          onTap: () {
+            if (index == 1) {
+              Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SportsScreen()));
+            } else if (item.term.isEmpty) {
+              setState(() { _search = ''; _searchController.clear(); _selectedCategory = 'All'; });
+            } else {
+              final found = categories.where((c) => c.toLowerCase().contains(item.term)).toList();
+              setState(() {
+                _search = found.isEmpty ? item.term : '';
+                _searchController.text = _search;
+                if (found.isNotEmpty) _selectedCategory = found.first;
+              });
+            }
+          },
+          child: Ink(decoration: BoxDecoration(
+            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: item.colors),
+            borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white.withOpacity(.15)),
+            boxShadow: [BoxShadow(color: item.colors.first.withOpacity(.18), blurRadius: 14, offset: const Offset(0, 5))]),
+            child: Padding(padding: const EdgeInsets.all(13),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                Icon(item.icon, color: Colors.white, size: 25),
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
+                  const SizedBox(height: 2),
+                  Text(item.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white70, fontSize: 9)),
+                ]),
+              ])),
+          ),
+        ));
+      },
+    ));
+  }
+
+  Widget _continentsSection(bool wide) {
+    const regions = <({String name, String detail, IconData icon})>[
+      (name: 'Africa', detail: 'African channels', icon: Icons.wb_sunny_rounded),
+      (name: 'Europe', detail: 'European channels', icon: Icons.location_city_rounded),
+      (name: 'Americas', detail: 'North & South America', icon: Icons.apartment_rounded),
+      (name: 'Asia', detail: 'Asian channels', icon: Icons.temple_buddhist_rounded),
+      (name: 'Oceania', detail: 'Pacific channels', icon: Icons.sailing_rounded),
+      (name: 'All Countries', detail: 'Browse worldwide', icon: Icons.public_rounded),
+    ];
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Container(width: 4, height: 23, decoration: BoxDecoration(color: const Color(0xFF2F6BFF), borderRadius: BorderRadius.circular(4))),
+        const SizedBox(width: 10),
+        const Text('By Country / Continent', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+      ]),
+      const SizedBox(height: 13),
+      SizedBox(height: 82, child: ListView.separated(
+        scrollDirection: Axis.horizontal, itemCount: regions.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 10),
+        itemBuilder: (context, index) {
+          final region = regions[index];
+          return SizedBox(width: wide ? 155 : 132, child: InkWell(
+            focusColor: const Color(0x553F66FF), borderRadius: BorderRadius.circular(14),
+            onTap: () {
+              setState(() {
+                _search = region.name == 'All Countries' ? '' : region.name.toLowerCase();
+                _searchController.text = _search; _selectedCategory = 'All';
+              });
+            },
+            child: Ink(decoration: BoxDecoration(color: const Color(0xFF151725),
+              borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFF303149))),
+              child: Padding(padding: const EdgeInsets.all(11), child: Row(children: [
+                Icon(region.icon, color: const Color(0xFF8B9BFF), size: 25), const SizedBox(width: 9),
+                Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(region.name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11)),
+                  const SizedBox(height: 3),
+                  Text(region.detail, maxLines: 2, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Color(0xFF9698B0), fontSize: 8)),
+                ])),
+              ])),
+            ),
+          ));
+        },
+      )),
+    ]);
+  }
 
   Widget _searchSection() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -416,7 +539,7 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
         textInputAction: TextInputAction.search,
         onChanged: (value) => setState(() => _search = value.trim()),
         decoration: InputDecoration(
-          hintText: 'Search channels or genres...',
+          hintText: 'Search channels, countries or genres...',
           prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF42CDBB)),
           suffixIcon: _search.isEmpty ? null : IconButton(
             tooltip: 'Futa utafutaji',
@@ -447,11 +570,11 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
   );
 
   Widget _sectionTitle(int count) => Row(children: [
-    const Text('Explore channels', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+    const Text('Live TV Channels', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
     const SizedBox(width: 9),
     Text('$count', style: const TextStyle(color: Color(0xFF42CDBB), fontWeight: FontWeight.w800)),
     const Spacer(),
-    const Text('GLOBAL CHANNEL GUIDE', style: TextStyle(color: Color(0xFFE2B45B), fontSize: 10, letterSpacing: 1.1, fontWeight: FontWeight.w700)),
+    const Text('WORLDWIDE ENTERTAINMENT', style: TextStyle(color: Color(0xFFE2B45B), fontSize: 10, letterSpacing: 1.1, fontWeight: FontWeight.w700)),
   ]);
 
   Widget _categoryFilters(List<String> categories) => SingleChildScrollView(
@@ -485,11 +608,14 @@ class _AbbyHomePageState extends State<AbbyHomePage> {
         physics: const NeverScrollableScrollPhysics(),
         itemCount: channels.length,
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: columns, crossAxisSpacing: 13, mainAxisSpacing: 13, childAspectRatio: 1.12,
+          crossAxisCount: columns, crossAxisSpacing: 13, mainAxisSpacing: 13, childAspectRatio: 1.32,
         ),
         itemBuilder: (context, index) {
           final channel = channels[index];
           return InkWell(
+            autofocus: index == 0,
+            focusColor: const Color(0x553F66FF),
+            hoverColor: const Color(0x332F6BFF),
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlayerScreen(channel: channel))),
             borderRadius: BorderRadius.circular(17),
             child: Container(
