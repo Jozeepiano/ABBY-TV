@@ -1,0 +1,9 @@
+{
+  "version": 3,
+  "sportsEpgUrl": "https://epg.kanya.io/us/guide.xml.gz",
+  "channelPlaylists": [],
+  "movies": {
+    "enabled": true,
+    "playlists": []
+  }
+}
