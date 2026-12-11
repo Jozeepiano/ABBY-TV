@@ -3,6 +3,7 @@ class ChannelSource {
     this.streamUrl,
     this.url,
     this.m3u8,
+    this.manifestUrl,
     this.embedUrl,
     this.playerUrl,
     this.baseUrl,
@@ -16,6 +17,7 @@ class ChannelSource {
   final String? streamUrl;
   final String? url;
   final String? m3u8;
+  final String? manifestUrl;
   final String? embedUrl;
   final String? playerUrl;
   final String? baseUrl;
@@ -26,7 +28,7 @@ class ChannelSource {
   final String? label;
 
   String? get directUrl {
-    for (final value in [streamUrl, url, m3u8]) {
+    for (final value in [streamUrl, url, m3u8, manifestUrl]) {
       final candidate = value?.trim();
       if (candidate != null && candidate.isNotEmpty) return candidate;
     }
@@ -55,15 +57,16 @@ class ChannelSource {
     return ChannelSource(
       streamUrl: stringValue(['streamUrl', 'stream_url']),
       url: stringValue(['url', 'play_url', 'source_url']),
-      m3u8: stringValue(['m3u8', 'hls_url']),
+      m3u8: stringValue(['m3u8', 'hls_url', 'dash_url']),
+      manifestUrl: stringValue(['manifest_url', 'playback_url']),
       embedUrl: stringValue(['embed_url', 'embedUrl']),
       playerUrl: stringValue(['player_url', 'playerUrl']),
       baseUrl: stringValue(['base_url', 'baseUrl']),
-      headers: stringMap(json['headers']),
+      headers: stringMap(json['headers'] ?? json['http_headers'] ?? json['request_headers'] ?? json['httpHeaders']),
       embedHeaders: stringMap(json['embed_headers'] ?? json['embedHeaders']),
       clientResolve: json['client_resolve'] == true ||
           json['clientResolve'] == true,
-      type: stringValue(['type', 'format', 'protocol']),
+      type: stringValue(['type', 'format', 'protocol', 'mime_type', 'content_type']),
       label: stringValue(['label', 'quality', 'name']),
     );
   }
