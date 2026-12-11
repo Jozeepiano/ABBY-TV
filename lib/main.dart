@@ -197,12 +197,12 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
             const SizedBox(height: 12),
           ],
           _navItem(Icons.grid_view_rounded, 'Discover', 0, showLabel: _sidebarExpanded),
-          _navItem(Icons.live_tv_rounded, 'Live TV', 1, showLabel: _sidebarExpanded),
-          _navItem(Icons.movie_creation_outlined, 'Movies', 2, showLabel: _sidebarExpanded),
-          _navItem(Icons.video_library_outlined, 'Series', 3, showLabel: _sidebarExpanded),
-          _navItem(Icons.sports_soccer_rounded, 'Sports', 4, showLabel: _sidebarExpanded),
-          _navItem(Icons.explore_outlined, 'Categories', 5, showLabel: _sidebarExpanded),
-          _navItem(Icons.bookmark_border_rounded, 'My Library', 6, showLabel: _sidebarExpanded),
+          _navItem(Icons.live_tv_rounded, _tr('live'), 1, showLabel: _sidebarExpanded),
+          _navItem(Icons.movie_creation_outlined, _tr('movies'), 2, showLabel: _sidebarExpanded),
+          _navItem(Icons.video_library_outlined, _tr('shows'), 3, showLabel: _sidebarExpanded),
+          _navItem(Icons.sports_soccer_rounded, _tr('sports'), 4, showLabel: _sidebarExpanded),
+          _navItem(Icons.explore_outlined, _tr('categories'), 5, showLabel: _sidebarExpanded),
+          _navItem(Icons.bookmark_border_rounded, _tr('favorites'), 6, showLabel: _sidebarExpanded),
           const Spacer(),
           if (_sidebarExpanded) ...[
             Container(
@@ -258,22 +258,22 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
     final Widget page;
     switch (index) {
       case 1:
-        page = const DirectoryScreen(mode: DirectoryMode.live);
+        page = DirectoryScreen(mode: DirectoryMode.live, language: _language);
         break;
       case 2:
-        page = const DirectoryScreen(mode: DirectoryMode.movies);
+        page = DirectoryScreen(mode: DirectoryMode.movies, language: _language);
         break;
       case 3:
-        page = const DirectoryScreen(mode: DirectoryMode.series);
+        page = DirectoryScreen(mode: DirectoryMode.series, language: _language);
         break;
       case 4:
-        page = const SportsScreen();
+        page = SportsScreen(language: _language);
         break;
       case 5:
-        page = const DirectoryScreen(mode: DirectoryMode.categories);
+        page = DirectoryScreen(mode: DirectoryMode.categories, language: _language);
         break;
       default:
-        page = const DirectoryScreen(mode: DirectoryMode.favorites);
+        page = DirectoryScreen(mode: DirectoryMode.favorites, language: _language);
     }
 
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
@@ -317,7 +317,7 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
   Widget _topBar(bool wide) => Row(children: [
     if (!wide) ...[_brand(), const Spacer()]
     else ...[
-      const Text('Discover', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
+      Text(_tr('discover'), style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
       const Spacer(),
     ],
     SizedBox(
