@@ -117,6 +117,10 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
                             _moviesSection(wide),
                             const SizedBox(height: 30),
                             _streamfreeSection(wide),
+                            if (wide) ...[
+                              const SizedBox(height: 24),
+                              _remoteHints(),
+                            ],
                             if (!wide) ...[
                               const SizedBox(height: 24),
                               _mobileNavigation(),
@@ -444,7 +448,7 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
       itemBuilder: (context, index) {
         final item = tiles[index];
         return SizedBox(width: wide ? 176 : 148, child: InkWell(
-          autofocus: index == 0, focusColor: Colors.white24, borderRadius: BorderRadius.circular(16),
+          autofocus: false, focusColor: Colors.white24, borderRadius: BorderRadius.circular(16),
           onTap: () {
             if (index == 1) {
               Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SportsScreen()));
@@ -613,7 +617,7 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
         itemBuilder: (context, index) {
           final channel = channels[index];
           return InkWell(
-            autofocus: index == 0,
+            autofocus: false,
             focusColor: const Color(0x553F66FF),
             hoverColor: const Color(0x332F6BFF),
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlayerScreen(channel: channel))),
@@ -667,6 +671,30 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
         },
       );
     },
+  );
+
+  Widget _remoteHints() => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+    decoration: BoxDecoration(
+      color: const Color(0xFF10121A),
+      borderRadius: BorderRadius.circular(13),
+      border: Border.all(color: const Color(0xFF292A40)),
+    ),
+    child: Row(children: [
+      const Icon(Icons.gamepad_rounded, color: Color(0xFF8B9BFF), size: 19),
+      const SizedBox(width: 8),
+      const Text('Navigate', style: TextStyle(color: Color(0xFFC2C4D6), fontSize: 10)),
+      const SizedBox(width: 22),
+      const Icon(Icons.radio_button_checked_rounded, color: Color(0xFF8B9BFF), size: 16),
+      const SizedBox(width: 7),
+      const Text('OK  Select', style: TextStyle(color: Color(0xFFC2C4D6), fontSize: 10)),
+      const SizedBox(width: 22),
+      const Icon(Icons.keyboard_return_rounded, color: Color(0xFF8B9BFF), size: 16),
+      const SizedBox(width: 7),
+      const Text('Back', style: TextStyle(color: Color(0xFFC2C4D6), fontSize: 10)),
+      const Spacer(),
+      const Text('ESPOIR TV', style: TextStyle(color: Color(0xFF8B9BFF), fontWeight: FontWeight.w900, letterSpacing: 1, fontSize: 10)),
+    ]),
   );
 
   Widget _mobileNavigation() => NavigationBar(
