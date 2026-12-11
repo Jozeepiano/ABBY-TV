@@ -186,7 +186,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   VideoFormat? _formatHint(String? type, String url) {
-    final value = (type ?? _inferFormat(url) ?? '').toLowerCase();
+    final value = '${type ?? ''} ${_inferFormat(url) ?? ''} $url'.toLowerCase();
     if (value.contains('hls') || value.contains('m3u8')) return VideoFormat.hls;
     if (value.contains('dash') || value.contains('mpd')) return VideoFormat.dash;
     if (value.contains('smooth') || value == 'ss') return VideoFormat.ss;
