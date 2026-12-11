@@ -18,22 +18,79 @@ class ChannelRepository {
     return _attachEpg(channels, guide);
   }
 
-  Future<String?> _loadSportsEpgUrl(String playlist) async {
-    // Remote config lets guide providers be changed without replacing the APK.
+
+  /// Loads movie entries from M3U playlists declared in the online remote config.
+  /// Movie playlists are intentionally not bundled into the APK.
+  Future<List<Channel>> loadRemoteMovies() async {
+    final config = await _loadRemoteConfig();
+    final movies = config['movies'];
+    if (movies is! Map || movies['enabled'] == false) return const [];
+
+    final rawPlaylists = movies['playlists'];
+    if (rawPlaylists is! List) return const [];
+
+    final result = <Channel>[];
+    final seenUrls = <String>{};
+    for (final item in rawPlaylists) {
+      if (item is! Map || item['enabled'] == false) continue;
+      final url = item['url']?.toString().trim();
+      final uri = url == null ? null : Uri.tryParse(url);
+      if (uri == null || (uri.scheme != 'https' && uri.scheme != 'http')) continue;
+
+      try {
+        final response = await http.get(
+          uri,
+          headers: const {'Accept': 'audio/x-mpegurl, application/vnd.apple.mpegurl, */*'},
+        ).timeout(const Duration(seconds: 35));
+        if (response.statusCode < 200 || response.statusCode >= 300) continue;
+
+        final overrideCategory = item['category']?.toString().trim();
+        for (final channel in _parseM3u(response.body)) {
+          final stream = channel.streamUrl;
+          if (stream == null || !seenUrls.add(stream)) continue;
+          result.add(Channel(
+            id: channel.id,
+            name: channel.name,
+            category: overrideCategory != null && overrideCategory.isNotEmpty
+                ? overrideCategory
+                : channel.category,
+            logoUrl: channel.logoUrl,
+            streamUrl: channel.streamUrl,
+            tvgId: channel.tvgId,
+            isVerified: channel.isVerified,
+          ));
+        }
+      } catch (_) {
+        // One unavailable movie playlist must not block other configured lists.
+      }
+    }
+    return result;
+  }
+
+  Future<Map<String, dynamic>> _loadRemoteConfig() async {
     try {
       final response = await http.get(
         Uri.parse(ApiEndpoints.sportsRemoteConfig),
         headers: const {'Accept': 'application/json'},
-      ).timeout(const Duration(seconds: 10));
+      ).timeout(const Duration(seconds: 12));
       if (response.statusCode >= 200 && response.statusCode < 300) {
-        final config = jsonDecode(response.body);
-        if (config is Map) {
-          final value = config['sportsEpgUrl']?.toString().trim();
-          final uri = value == null ? null : Uri.tryParse(value);
-          if (uri != null && (uri.scheme == 'https' || uri.scheme == 'http')) {
-            return value;
-          }
-        }
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map) return Map<String, dynamic>.from(decoded);
+      }
+    } catch (_) {
+      // Keep the app usable when remote configuration is temporarily offline.
+    }
+    return const <String, dynamic>{};
+  }
+
+  Future<String?> _loadSportsEpgUrl(String playlist) async {
+    // Remote config lets guide providers be changed without replacing the APK.
+    try {
+      final config = await _loadRemoteConfig();
+      final value = config['sportsEpgUrl']?.toString().trim();
+      final uri = value == null ? null : Uri.tryParse(value);
+      if (uri != null && (uri.scheme == 'https' || uri.scheme == 'http')) {
+        return value;
       }
     } catch (_) {
       // Fall back to the x-tvg-url declared by the bundled sports playlist.
