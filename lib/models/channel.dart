@@ -9,6 +9,8 @@ class Channel {
     this.nowPlaying,
     this.nextPlaying,
     this.isVerified = false,
+    this.httpHeaders = const {},
+    this.streamFormat,
   });
 
   final String id;
@@ -20,6 +22,13 @@ class Channel {
   final String? nowPlaying;
   final String? nextPlaying;
   final bool isVerified;
+  final Map<String, String> httpHeaders;
+  final String? streamFormat;
+
+  static Map<String, String> _headersFromJson(dynamic value) {
+    if (value is! Map) return const {};
+    return value.map((key, item) => MapEntry(key.toString(), item.toString()));
+  }
 
   factory Channel.fromJson(Map<String, dynamic> json) {
     final categoryValue = json['category'];
@@ -49,6 +58,8 @@ class Channel {
       nowPlaying: json['nowPlaying']?.toString(),
       nextPlaying: json['nextPlaying']?.toString(),
       isVerified: json['isVerified'] == true || json['is_verified'] == true,
+      httpHeaders: _headersFromJson(json['headers'] ?? json['http_headers']),
+      streamFormat: (json['streamFormat'] ?? json['stream_format'] ?? json['format'])?.toString(),
     );
   }
 }
