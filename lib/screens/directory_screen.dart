@@ -285,7 +285,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                                 onPressed: () => setState(() => FavoriteChannels.toggle(channel)),
                               ),
                               onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute(builder: (_) => PlayerScreen(channel: channel)),
+                                MaterialPageRoute(builder: (_) => PlayerScreen(channel: channel, language: widget.language)),
                               ),
                             ),
                           );
