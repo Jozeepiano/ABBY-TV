@@ -287,7 +287,10 @@ private fun CategoryScreen(route: String, nav: NavHostController) {
                 TextButton(onClick = { nav.navigate("home") { popUpTo("home") { inclusive = false } } }) { Text(stringResource(R.string.home)) }
             }
         }
-        item {\n            val subtitle = stringResourceForCategory(route)\n            ContentRow(stringResource(R.string.featured), list.mapIndexed { i, s -> Poster(s, subtitle, categoryColors[i % categoryColors.size]) })\n        }
+        item {
+            val subtitle = stringResourceForCategory(route)
+            ContentRow(stringResource(R.string.featured), list.mapIndexed { i, s -> Poster(s, subtitle, categoryColors[i % categoryColors.size]) })
+        }
         item { ContentRow(stringResource(R.string.recommended), SampleContent.recommended) }
         item { ContentRow(stringResource(R.string.popular), SampleContent.popular) }
     }
