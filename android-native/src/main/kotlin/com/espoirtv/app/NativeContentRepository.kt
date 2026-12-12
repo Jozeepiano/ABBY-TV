@@ -25,16 +25,18 @@ data class TvItem(
 
 object NativeContentRepository {
     private const val REMOTE_CONFIG = "https://raw.githubusercontent.com/Jozeepiano/ESPOIR-TV/main/espoir-tv-config.json"
+    private const val FALLBACK_PLAYLIST = "https://raw.githubusercontent.com/Jozeepiano/ESPOIR-TV/fbbdc02908a449c9cbb8acc28927efb55f5b2f50/remote/index-clean.m3u"
     private const val DEFAULT_EPG = "https://epg.kanya.io/us/guide.xml.gz"
     private const val CACHE_NAME = "espoir_channel_catalogue"
     private const val CACHE_KEY = "all_channels_json"
     private const val CACHE_TIME = "all_channels_cached_at"
     private const val CACHE_TTL_MS = 6 * 60 * 60 * 1000L
 
-    private fun get(url: String): ByteArray {
+    private fun get(url: String, connectTimeoutMs: Int = 30000, readTimeoutMs: Int = 90000): ByteArray {
         val connection = URL(url).openConnection() as HttpURLConnection
-        connection.connectTimeout = 30000
-        connection.readTimeout = 90000
+        connection.connectTimeout = connectTimeoutMs
+        connection.readTimeout = readTimeoutMs
+        connection.instanceFollowRedirects = true
         connection.setRequestProperty("User-Agent", "ESPOIR-TV/1.0 AndroidTV")
         connection.setRequestProperty("Accept", "*/*")
         connection.setRequestProperty("Accept-Encoding", "identity")
@@ -156,6 +158,9 @@ object NativeContentRepository {
             entry.optString("url").takeIf { it.startsWith("http://") || it.startsWith("https://") }?.let(urls::add)
         }
 
+        // Always retain a known-good catalogue fallback. Remote config may be temporarily unreachable on mobile networks.
+        urls.add(FALLBACK_PLAYLIST)
+        android.util.Log.i("EspoirPlaylist", "Configured ${urls.size} playlist URL(s); starting catalogue load")
         val keywords = ChannelClassifier.fromConfig(config)
         val combined = linkedMapOf<String, TvItem>()
         val seenStreamUrls = mutableSetOf<String>()
@@ -182,8 +187,12 @@ object NativeContentRepository {
     }
 
     private fun readRemoteConfig(): JSONObject {
-        val text = runCatching { String(get(REMOTE_CONFIG)) }.getOrDefault("{}")
-        return runCatching { JSONObject(text) }.getOrDefault(JSONObject())
+        val text = runCatching { String(get(REMOTE_CONFIG, 10000, 15000), Charsets.UTF_8) }
+            .onFailure { android.util.Log.e("EspoirPlaylist", "Remote config unavailable; using fallback playlist", it) }
+            .getOrDefault("{}")
+        return runCatching { JSONObject(text) }
+            .onFailure { android.util.Log.e("EspoirPlaylist", "Remote config JSON is invalid", it) }
+            .getOrDefault(JSONObject())
     }
 
     private fun encodeItems(items: List<TvItem>): String = JSONArray().apply {
