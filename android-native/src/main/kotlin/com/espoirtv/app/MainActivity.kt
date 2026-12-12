@@ -1,6 +1,7 @@
 package com.espoirtv.app
 
 import android.os.Bundle
+import android.app.Activity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import androidx.activity.compose.BackHandler
@@ -94,6 +95,7 @@ private fun EspoirApp() {
     var exitDialog by remember { mutableStateOf(false) }
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route ?: "home"
+    val activityContext = androidx.compose.ui.platform.LocalContext.current
     BackHandler {
         if (route == "home") exitDialog = true else nav.popBackStack()
     }
