@@ -9,7 +9,7 @@ class ApiEndpoints {
   static const String lgUsPlaylist = 'https://raw.githubusercontent.com/BuddyChewChew/lg-playlist-generator/refs/heads/main/lg_channels_us.m3u';
   static const String lgUsEpg = 'https://raw.githubusercontent.com/BuddyChewChew/lg-playlist-generator/main/lg_channels_us.xml';
   static const String sportsRemoteConfig =
-      'https://raw.githubusercontent.com/Jozeepiano/ESPOIR-TV/refs/heads/espoir-tv-integration/espoir-tv-config.json';
+      'https://raw.githubusercontent.com/Jozeepiano/ESPOIR-TV/main/espoir-tv-config.json';
 
   // Primary API nodes.
   static const String api3 = 'https://api3.aoneroom.com';
