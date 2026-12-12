@@ -38,6 +38,8 @@ jobs:
           cp android-native/src/main/kotlin/com/espoirtv/app/MainActivity.kt android/app/src/main/kotlin/com/espoirtv/app/MainActivity.kt
           mkdir -p android/app/src/main/res
           cp -R android-native/src/main/res/. android/app/src/main/res/
+          mkdir -p android/app/src/main/assets
+          cp assets/sports.m3u android/app/src/main/assets/sports.m3u
           python3 - <<'PY'
           from pathlib import Path
           import re
@@ -62,6 +64,8 @@ jobs:
               implementation("androidx.compose.material3:material3")
               implementation("androidx.compose.material:material-icons-extended")
               implementation("androidx.navigation:navigation-compose:2.8.2")
+              implementation("androidx.media3:media3-exoplayer:1.4.1")
+              implementation("androidx.media3:media3-ui:1.4.1")
           }
           '''
           if "androidx.compose.material3:material3" not in gradle:
