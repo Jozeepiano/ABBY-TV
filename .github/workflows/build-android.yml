@@ -35,7 +35,7 @@ jobs:
       - name: Install native Kotlin Compose TV interface
         run: |
           mkdir -p android/app/src/main/kotlin/com/espoirtv/app
-          cp android-native/src/main/kotlin/com/espoirtv/app/MainActivity.kt android/app/src/main/kotlin/com/espoirtv/app/MainActivity.kt
+          cp android-native/src/main/kotlin/com/espoirtv/app/*.kt android/app/src/main/kotlin/com/espoirtv/app/
           mkdir -p android/app/src/main/res
           cp -R android-native/src/main/res/. android/app/src/main/res/
           mkdir -p android/app/src/main/assets
