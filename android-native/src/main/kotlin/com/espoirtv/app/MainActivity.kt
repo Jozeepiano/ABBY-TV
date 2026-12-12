@@ -12,6 +12,9 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
@@ -169,10 +172,12 @@ private fun HomeScreen(active: String, nav: NavHostController) {
             Box(
                 Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp)
                     .height(if (mobile) 190.dp else 260.dp)
-                    .background(Brush.horizontalGradient(listOf(Color(0xFF063A80), Color(0xFF07142C), Color(0xFF003B80))), RoundedCornerShape(20.dp))
+                    .background(Color(0xFF07142C), RoundedCornerShape(20.dp))
                     .padding(22.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
+                Image(painter = painterResource(R.drawable.espoir_tv_banner), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(20.dp)))
+                Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Color(0xDD03112B), Color(0x55031328), Color.Transparent)), RoundedCornerShape(20.dp)))
                 Column(Modifier.fillMaxWidth(0.72f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("ESPOIR TV", fontSize = if (mobile) 29.sp else 46.sp, fontWeight = FontWeight.Black, color = Color.White)
                     Text(stringResource(R.string.tagline), fontSize = if (mobile) 15.sp else 23.sp, color = Color(0xFFFFD22D), fontWeight = FontWeight.Bold)
@@ -182,7 +187,7 @@ private fun HomeScreen(active: String, nav: NavHostController) {
             }
         }
         item {
-            val columns = if (mobile) 2 else 3
+            val columns = if (mobile) 2 else 6
             Column(Modifier.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 categoryEntries.chunked(columns).forEachIndexed { rowIndex, row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
