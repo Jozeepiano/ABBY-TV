@@ -229,7 +229,7 @@ private fun CategoryTile(entry: NavEntry, color: Color, modifier: Modifier = Mod
     }
 }
 
-private data class Poster(val title: String, val subtitle: String, val color: Color)
+private data class Poster(val title: String, val subtitle: String, val color: Color, val channelId: String? = null)
 private object SampleContent {
     val recommended = listOf(
         Poster("Love & Destiny", "Drama · Africa", Color(0xFF8B372F)),
@@ -315,33 +315,70 @@ private fun NativeCategoryScreen(route: String, nav: NavHostController) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var items by remember(route) { mutableStateOf<List<TvItem>>(emptyList()) }
     var loading by remember(route) { mutableStateOf(true) }
-    var selectedGroup by remember(route) { mutableStateOf("All") }
+    var selectedGroup by remember(route) { mutableStateOf("all") }
     LaunchedEffect(route) {
         loading = true
         runCatching { NativeContentRepository.load(context, route) }.onSuccess { items = it }
         loading = false
     }
-    val groups = listOf("All") + items.map { it.category }.filter { it.isNotBlank() }.distinct().sorted()
-    val visible = if (selectedGroup == "All") items else items.filter { it.category.equals(selectedGroup, true) }
+    val liveFilters = listOf(
+        "all" to R.string.all_categories,
+        "news" to R.string.news,
+        "sports" to R.string.sports,
+        "movies" to R.string.movies,
+        "series" to R.string.series,
+        "kids" to R.string.kids,
+        "music" to R.string.music
+    )
+    val visible = if (route == "live" && selectedGroup != "all") items.filter { it.category == selectedGroup } else items
     val titleId = when(route) { "live" -> R.string.live_tv; "movies" -> R.string.movies; "series" -> R.string.series; "sports" -> R.string.sports; "kids" -> R.string.kids; else -> R.string.music }
     LazyColumn(Modifier.fillMaxSize().background(Color(0xFF030A19)), contentPadding = PaddingValues(bottom = 24.dp)) {
         item { TopNavigation(route) { nav.navigate(it) { launchSingleTop = true } } }
-        item { Row(Modifier.fillMaxWidth().padding(22.dp), verticalAlignment = Alignment.CenterVertically) { Text(stringResource(titleId), fontSize = 30.sp, fontWeight = FontWeight.Black); Spacer(Modifier.weight(1f)); Text(visible.size.toString() + " channels", color = Color.LightGray) } }
-        if (route == "live" || route == "sports" || route == "movies") item {
-            LazyRow(contentPadding = PaddingValues(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(groups) { group -> TextButton(onClick = { selectedGroup = group }, modifier = Modifier.background(if (selectedGroup == group) Color(0xFFFFC400) else Color(0xFF151D30), RoundedCornerShape(20.dp))) { Text(group, color = if (selectedGroup == group) Color.Black else Color.White, fontSize = 14.sp) } }
+        item {
+            Row(Modifier.fillMaxWidth().padding(22.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(titleId), fontSize = 30.sp, fontWeight = FontWeight.Black)
+                Spacer(Modifier.weight(1f))
+                Text(visible.size.toString() + " channels", color = Color.LightGray)
             }
         }
-        if (loading) item { Box(Modifier.fillMaxWidth().height(260.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
-        else if (visible.isEmpty()) item { Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) { Icon(Icons.Default.TvOff, null, tint = Color.LightGray, modifier = Modifier.size(44.dp)); Spacer(Modifier.height(12.dp)); Text(stringResource(R.string.no_content), color = Color.LightGray, fontSize = 16.sp); if (route == "movies") Text(stringResource(R.string.movies_config_note), color = Color.Gray, fontSize = 13.sp) } }
-        else item { ContentRow(stringResource(R.string.featured), visible.take(100).mapIndexed { index, item -> Poster(item.name, item.nowPlaying ?: item.category, categoryColors[index % categoryColors.size]) }) { poster ->
-            val item = visible.firstOrNull { it.name == poster.title } ?: return@ContentRow
-            val headers = android.net.Uri.encode(org.json.JSONObject(item.headers).toString())
-            val title = android.net.Uri.encode(item.name)
-            val stream = android.net.Uri.encode(item.streamUrl)
-            if (route == "movies") nav.navigate("detail/" + title + "/" + stream + "/" + headers)
-            else nav.navigate("player/" + title + "/" + stream + "/" + headers)
-        } }
+        if (route == "live") item {
+            LazyRow(contentPadding = PaddingValues(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(liveFilters) { filter ->
+                    val selected = selectedGroup == filter.first
+                    TextButton(
+                        onClick = { selectedGroup = filter.first },
+                        modifier = Modifier.background(if (selected) Color(0xFFFFC400) else Color(0xFF151D30), RoundedCornerShape(20.dp))
+                    ) {
+                        Text(stringResource(filter.second), color = if (selected) Color.Black else Color.White, fontSize = 14.sp)
+                    }
+                }
+            }
+        }
+        if (loading) item {
+            Box(Modifier.fillMaxWidth().height(260.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        } else if (visible.isEmpty()) item {
+            Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(Icons.Default.TvOff, null, tint = Color.LightGray, modifier = Modifier.size(44.dp))
+                Spacer(Modifier.height(12.dp))
+                Text(stringResource(R.string.no_channels), color = Color.LightGray, fontSize = 16.sp)
+            }
+        } else {
+            items(visible.chunked(6)) { channelRow ->
+                ContentRow(
+                    if (route == "live") stringResource(R.string.live_channels) else stringResource(R.string.featured),
+                    channelRow.mapIndexed { index, channel ->
+                        Poster(channel.name, channel.nowPlaying ?: channel.category, categoryColors[index % categoryColors.size], channel.id)
+                    }
+                ) { poster ->
+                    val channel = visible.firstOrNull { it.id == poster.channelId } ?: return@ContentRow
+                    val headers = android.net.Uri.encode(org.json.JSONObject(channel.headers).toString())
+                    val title = android.net.Uri.encode(channel.name)
+                    val stream = android.net.Uri.encode(channel.streamUrl)
+                    if (route == "movies") nav.navigate("detail/" + title + "/" + stream + "/" + headers)
+                    else nav.navigate("player/" + title + "/" + stream + "/" + headers)
+                }
+            }
+        }
     }
 }
 @Composable
