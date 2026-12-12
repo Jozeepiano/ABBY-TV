@@ -441,12 +441,12 @@ private fun stringResourceForCategory(route: String): String = when (route) {
 @Composable
 private fun RecommendedScreen(nav: NavHostController) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    var items by remember { mutableStateOf<List<TvItem>>(emptyList()) }
-    LaunchedEffect(Unit) { items = runCatching { NativeContentRepository.getRecommended(context) }.getOrDefault(emptyList()) }
+    var contentItems by remember { mutableStateOf<List<TvItem>>(emptyList()) }
+    LaunchedEffect(Unit) { contentItems = runCatching { NativeContentRepository.getRecommended(context) }.getOrDefault(emptyList()) }
     LazyColumn(Modifier.fillMaxSize().background(Color(0xFF030A19))) {
         item { TopNavigation("home") { nav.navigate(it) { launchSingleTop = true } } }
         item { Text(stringResource(R.string.recommended), Modifier.padding(22.dp), fontSize = 30.sp, fontWeight = FontWeight.Black) }
-        items(items.chunked(4)) { group ->
+        items(contentItems.chunked(4)) { group ->
             Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 group.forEach { item ->
                     PosterCard(Poster(item.name, item.category, categoryColor(item.category), item.id, item), onClick = {
@@ -462,7 +462,7 @@ private fun RecommendedScreen(nav: NavHostController) {
                 }
             }
         }
-        if (items.isEmpty()) item { Text(stringResource(R.string.no_channels), Modifier.padding(24.dp), color = Color.LightGray) }
+        if (contentItems.isEmpty()) item { Text(stringResource(R.string.no_channels), Modifier.padding(24.dp), color = Color.LightGray) }
     }
 }
 @Composable
@@ -480,11 +480,18 @@ private fun SeriesDetailScreen(title: String, stream: String, headers: String, n
 }
 @Composable
 private fun DetailScreen(title: String, stream: String, headers: String, nav: NavHostController) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var favorite by remember(title) { mutableStateOf(context.getSharedPreferences("espoir_favorites", 0).getBoolean(title, false)) }
     Column(Modifier.fillMaxSize().background(Color(0xFF030A19)).padding(24.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         TopNavigation("movies") { nav.navigate(it) { launchSingleTop = true } }
         Text(title, fontSize = 30.sp, fontWeight = FontWeight.Black)
         Box(Modifier.fillMaxWidth().weight(1f).background(Brush.linearGradient(listOf(Color(0xFF174B88), Color(0xFF11182A))), RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) { Icon(Icons.Default.Movie, null, modifier = Modifier.size(84.dp), tint = Color.White) }
-        Button(onClick = { nav.navigate("player/" + title + "/" + stream + "/" + headers) }, modifier = Modifier.heightIn(min = 52.dp)) { Icon(Icons.Default.PlayArrow, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.play), fontSize = 16.sp) }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Button(onClick = { nav.navigate("player/" + title + "/" + stream + "/" + headers) }, modifier = Modifier.heightIn(min = 52.dp)) { Icon(Icons.Default.PlayArrow, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.play), fontSize = 16.sp) }
+            OutlinedButton(onClick = { favorite = !favorite; context.getSharedPreferences("espoir_favorites", 0).edit().putBoolean(title, favorite).apply() }, modifier = Modifier.heightIn(min = 52.dp)) {
+                Icon(if (favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.add_favorites))
+            }
+        }
     }
 }
 @Composable
