@@ -12,6 +12,12 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.MediaItem
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.ui.PlayerView
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
@@ -114,6 +120,7 @@ private fun EspoirApp() {
             composable(key) { CategoryScreen(key, nav) }
         }
         composable("settings") { SettingsScreen(nav) }
+        composable("player/{title}/{stream}/{headers}") { entry -> NativePlayerScreen(entry.arguments?.getString("title").orEmpty(), entry.arguments?.getString("stream").orEmpty(), entry.arguments?.getString("headers").orEmpty(), nav) }
     }
 }
 
@@ -306,6 +313,28 @@ private fun stringResourceForCategory(route: String): String = when (route) {
     else -> stringResource(R.string.playlists)
 }
 
+@Composable
+private fun NativePlayerScreen(title: String, stream: String, headersJson: String, nav: NavHostController) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val headers = remember(headersJson) { runCatching {
+        val json = org.json.JSONObject(headersJson)
+        buildMap { json.keys().forEach { put(it, json.optString(it)) } }
+    }.getOrDefault(emptyMap()) }
+    val exo = remember(stream, headersJson) {
+        val factory = DefaultHttpDataSource.Factory().setDefaultRequestProperties(headers)
+        ExoPlayer.Builder(context).setMediaSourceFactory(DefaultMediaSourceFactory(factory)).build().apply {
+            setMediaItem(MediaItem.fromUri(stream)); prepare(); playWhenReady = true
+        }
+    }
+    DisposableEffect(exo) { onDispose { exo.release() } }
+    Column(Modifier.fillMaxSize().background(Color.Black)) {
+        Row(Modifier.fillMaxWidth().background(Color(0xFF111A2C)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = { nav.popBackStack() }) { Text(stringResource(R.string.back)) }
+            Text(title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        }
+        AndroidView(factory = { PlayerView(it).apply { player = exo; useController = true } }, modifier = Modifier.fillMaxSize())
+    }
+}
 @Composable
 private fun SettingsScreen(nav: NavHostController) {
     Column(Modifier.fillMaxSize().background(Color(0xFF030A19)).verticalScroll(rememberScrollState()).padding(24.dp)) {
