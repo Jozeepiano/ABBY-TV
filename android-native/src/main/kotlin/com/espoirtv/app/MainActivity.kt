@@ -124,6 +124,8 @@ private fun EspoirApp() {
             composable(key) { NativeCategoryScreen(key, nav) }
         }
         composable("settings") { SettingsScreen(nav) }
+        composable("recommended") { RecommendedScreen(nav) }
+        composable("seriesDetail/{title}/{stream}/{headers}") { entry -> SeriesDetailScreen(entry.arguments?.getString("title").orEmpty(), entry.arguments?.getString("stream").orEmpty(), entry.arguments?.getString("headers").orEmpty(), nav) }
         composable("detail/{title}/{stream}/{headers}") { entry -> DetailScreen(entry.arguments?.getString("title").orEmpty(), entry.arguments?.getString("stream").orEmpty(), entry.arguments?.getString("headers").orEmpty(), nav) }
         composable("player/{title}/{stream}/{headers}") { entry -> NativePlayerScreen(entry.arguments?.getString("title").orEmpty(), entry.arguments?.getString("stream").orEmpty(), entry.arguments?.getString("headers").orEmpty(), nav) }
     }
@@ -162,7 +164,13 @@ private fun TopNavigation(active: String, onSelect: (String) -> Unit) {
 @Composable
 private fun HomeScreen(active: String, nav: NavHostController) {
     val first = remember { FocusRequester() }
-    LaunchedEffect(Unit) { delay(180); runCatching { first.requestFocus() } }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var recommendedItems by remember { mutableStateOf<List<TvItem>>(emptyList()) }
+    LaunchedEffect(Unit) {
+        delay(180)
+        runCatching { first.requestFocus() }
+        recommendedItems = runCatching { NativeContentRepository.getRecommended(context) }.getOrDefault(emptyList())
+    }
     val mobile = LocalConfiguration.current.screenWidthDp < 600
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(Color(0xFF030A19)),
@@ -202,8 +210,22 @@ private fun HomeScreen(active: String, nav: NavHostController) {
                 }
             }
         }
-        item { ContentRow(stringResource(R.string.recommended), SampleContent.recommended) }
-        item { ContentRow(stringResource(R.string.popular), SampleContent.popular) }
+        item {
+            val posters = recommendedItems.map { item ->
+                Poster(item.name, item.category, categoryColor(item.category), item.id, item)
+            }
+            ContentRow(stringResource(R.string.recommended), posters, onSeeAll = { nav.navigate("recommended") }) { poster ->
+                val item = poster.item ?: return@ContentRow
+                val title = android.net.Uri.encode(item.name)
+                val stream = android.net.Uri.encode(item.streamUrl)
+                val headers = android.net.Uri.encode(org.json.JSONObject(item.headers).toString())
+                when (item.category) {
+                    "movies" -> nav.navigate("detail/$title/$stream/$headers")
+                    "series" -> nav.navigate("seriesDetail/$title/$stream/$headers")
+                    else -> nav.navigate("player/$title/$stream/$headers")
+                }
+            }
+        }
     }
 }
 
@@ -229,7 +251,7 @@ private fun CategoryTile(entry: NavEntry, color: Color, modifier: Modifier = Mod
     }
 }
 
-private data class Poster(val title: String, val subtitle: String, val color: Color, val channelId: String? = null)
+private data class Poster(val title: String, val subtitle: String, val color: Color, val channelId: String? = null, val item: TvItem? = null)
 private object SampleContent {
     val recommended = listOf(
         Poster("Love & Destiny", "Drama · Africa", Color(0xFF8B372F)),
@@ -254,13 +276,28 @@ private object SampleContent {
 }
 
 @Composable
-private fun ContentRow(title: String, posters: List<Poster>, onSelect: (Poster) -> Unit = {}) {
+private fun ContentRow(title: String, posters: List<Poster>, onSeeAll: (() -> Unit)? = null, onSelect: (Poster) -> Unit = {}) {
     Column(Modifier.padding(top = 22.dp)) {
-        Text(title, Modifier.padding(horizontal = 20.dp, vertical = 8.dp), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.weight(1f))
+            if (onSeeAll != null) TextButton(onClick = onSeeAll) { Text(stringResource(R.string.see_all), color = Color.White) }
+        }
         LazyRow(contentPadding = PaddingValues(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(posters) { poster -> PosterCard(poster) { onSelect(poster) } }
+            items(posters, key = { it.channelId ?: it.title }) { poster -> PosterCard(poster) { onSelect(poster) } }
         }
     }
+}
+private fun categoryColor(category: String): Color = when (category) {
+    "movies" -> Color(0xFF8500D9); "series" -> Color(0xFF00A85A); "sports" -> Color(0xFFFF8500)
+    "kids" -> Color(0xFFE60078); "music" -> Color(0xFF00AFC1); else -> Color(0xFF087BFF)
+}
+@Composable
+private fun categoryLabel(category: String): String = when (category) {
+    "movies" -> stringResource(R.string.movies); "series" -> stringResource(R.string.series)
+    "sports" -> stringResource(R.string.sports); "kids" -> stringResource(R.string.kids)
+    "music" -> stringResource(R.string.music); "news" -> stringResource(R.string.news)
+    else -> stringResource(R.string.live_tv)
 }
 
 @Composable
@@ -276,9 +313,19 @@ private fun PosterCard(poster: Poster, onClick: () -> Unit = {}) {
                 Brush.verticalGradient(listOf(poster.color, Color(0xFF10182B))), RoundedCornerShape(12.dp)
             ).border(if (focused) 3.dp else 0.dp, if (focused) Color(0xFFFFD22D) else Color.Transparent, RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center
-        ) { Icon(Icons.Default.Movie, null, tint = Color.White.copy(alpha = .85f), modifier = Modifier.size(34.dp)) }
+        ) {
+            Icon(Icons.Default.Movie, null, tint = Color.White.copy(alpha = .85f), modifier = Modifier.size(34.dp))
+            Box(Modifier.align(Alignment.TopStart).padding(6.dp).background(categoryColor(poster.item?.category ?: "live"), RoundedCornerShape(6.dp)).padding(horizontal = 7.dp, vertical = 3.dp)) {
+                Text(categoryLabel(poster.item?.category ?: "live"), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            }
+            if (poster.item != null && poster.item.category !in setOf("movies", "series")) {
+                Box(Modifier.align(Alignment.TopEnd).padding(6.dp).background(Color(0xFFE53935), RoundedCornerShape(6.dp)).padding(horizontal = 7.dp, vertical = 3.dp)) {
+                    Text("● LIVE", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                }
+            }
+        }
         Text(poster.title, Modifier.padding(top = 7.dp), fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(poster.subtitle, fontSize = 12.sp, color = Color.LightGray)
+        Text(if (poster.item == null) poster.subtitle else stringResource(R.string.play_now), fontSize = 12.sp, color = Color.LightGray)
     }
 }
 
@@ -391,6 +438,46 @@ private fun stringResourceForCategory(route: String): String = when (route) {
     else -> stringResource(R.string.playlists)
 }
 
+@Composable
+private fun RecommendedScreen(nav: NavHostController) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var items by remember { mutableStateOf<List<TvItem>>(emptyList()) }
+    LaunchedEffect(Unit) { items = runCatching { NativeContentRepository.getRecommended(context) }.getOrDefault(emptyList()) }
+    LazyColumn(Modifier.fillMaxSize().background(Color(0xFF030A19))) {
+        item { TopNavigation("home") { nav.navigate(it) { launchSingleTop = true } } }
+        item { Text(stringResource(R.string.recommended), Modifier.padding(22.dp), fontSize = 30.sp, fontWeight = FontWeight.Black) }
+        items(items.chunked(4)) { group ->
+            Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                group.forEach { item ->
+                    PosterCard(Poster(item.name, item.category, categoryColor(item.category), item.id, item), onClick = {
+                        val title = android.net.Uri.encode(item.name)
+                        val stream = android.net.Uri.encode(item.streamUrl)
+                        val headers = android.net.Uri.encode(org.json.JSONObject(item.headers).toString())
+                        when (item.category) {
+                            "movies" -> nav.navigate("detail/$title/$stream/$headers")
+                            "series" -> nav.navigate("seriesDetail/$title/$stream/$headers")
+                            else -> nav.navigate("player/$title/$stream/$headers")
+                        }
+                    })
+                }
+            }
+        }
+        if (items.isEmpty()) item { Text(stringResource(R.string.no_channels), Modifier.padding(24.dp), color = Color.LightGray) }
+    }
+}
+@Composable
+private fun SeriesDetailScreen(title: String, stream: String, headers: String, nav: NavHostController) {
+    Column(Modifier.fillMaxSize().background(Color(0xFF030A19)).padding(24.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        TopNavigation("series") { nav.navigate(it) { launchSingleTop = true } }
+        Text(title, fontSize = 30.sp, fontWeight = FontWeight.Black)
+        Text(stringResource(R.string.series_stream_note), color = Color.LightGray, fontSize = 16.sp)
+        Text(stringResource(R.string.seasons_episodes), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.playlist_episode_note), color = Color.LightGray)
+        Button(onClick = { nav.navigate("player/$title/$stream/$headers") }, modifier = Modifier.heightIn(min = 52.dp)) {
+            Icon(Icons.Default.PlayArrow, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.continue_watching), fontSize = 16.sp)
+        }
+    }
+}
 @Composable
 private fun DetailScreen(title: String, stream: String, headers: String, nav: NavHostController) {
     Column(Modifier.fillMaxSize().background(Color(0xFF030A19)).padding(24.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
