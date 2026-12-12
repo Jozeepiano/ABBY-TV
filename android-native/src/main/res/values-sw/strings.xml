@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">ESPOIR TV</string>
+    <string name="home">Nyumbani</string><string name="live_tv">Runinga Mubashara</string><string name="movies">Filamu</string>
+    <string name="series">Tamthilia</string><string name="sports">Michezo</string><string name="kids">Watoto</string>
+    <string name="music">Muziki</string><string name="settings">Mipangilio</string>
+    <string name="tagline">Runinga Yako, Dunia Yako!</string><string name="welcome">Burudani • Habari • Hamasa</string>
+    <string name="recommended">Unazopendekezewa</string><string name="popular">Maarufu</string><string name="featured">Vilivyochaguliwa</string>
+    <string name="exit_title">Ondoka ESPOIR TV?</string><string name="exit_message">Unataka kutoka kwenye programu?</string>
+    <string name="stay">Baki</string><string name="exit">Ondoka</string><string name="language">Lugha ya programu</string>
+    <string name="language_device_note">Lugha hufuata mipangilio ya kifaa. Kiingereza, Kifaransa na Kiswahili vimejumuishwa.</string>
+    <string name="live_channels">Chaneli za moja kwa moja</string><string name="films">Filamu</string><string name="seasons_episodes">Misimu na vipindi</string>
+    <string name="matches_highlights">Mechi na vivutio</string><string name="kids_content">Maudhui ya watoto</string><string name="playlists">Orodha za nyimbo</string>
+</resources>
