@@ -84,7 +84,7 @@ jobs:
           default_min_sdk = "minSdk = flutter.minSdkVersion"
           if default_min_sdk not in gradle:
               raise SystemExit("Could not locate minSdk in generated Gradle file")
-          path.write_text(gradle.replace(default_min_sdk, "minSdk = 24", 1))
+          path.write_text(gradle.replace(default_min_sdk, "minSdk = 28", 1))
           PY
 
       - name: Configure internet and Android TV support
