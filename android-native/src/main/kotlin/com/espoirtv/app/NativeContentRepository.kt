@@ -136,11 +136,15 @@ object NativeContentRepository {
 
         val keywords = ChannelClassifier.fromConfig(config)
         val combined = linkedMapOf<String, TvItem>()
+        val seenStreamUrls = mutableSetOf<String>()
         for (url in urls) {
             val bytes = runCatching { get(url) }.getOrDefault(byteArrayOf())
             if (bytes.isEmpty()) continue
             parseM3u(String(bytes), keywords).forEach { item ->
-                combined.putIfAbsent(item.id, item)
+                if (item.id !in combined && item.streamUrl !in seenStreamUrls) {
+                    combined[item.id] = item
+                    seenStreamUrls += item.streamUrl
+                }
             }
         }
         val fresh = combined.values.toList()
