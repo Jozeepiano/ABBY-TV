@@ -282,7 +282,14 @@ private fun ContentRow(title: String, posters: List<Poster>, onSeeAll: (() -> Un
         LazyRow(contentPadding = PaddingValues(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items(posters, key = { it.channelId ?: it.title }) { poster -> PosterCard(poster) { onSelect(poster) } }
             if (onSeeAll != null) item {
-                Column(Modifier.width(120.dp).height(145.dp).focusable().clickable(onClick = onSeeAll).background(Color(0xFF151D30), RoundedCornerShape(12.dp)).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                var seeAllFocused by remember { mutableStateOf(false) }
+                val seeAllScale by animateFloatAsState(if (seeAllFocused) 1.08f else 1f, label = "see-all-focus")
+                Column(Modifier.width(120.dp).height(145.dp).scale(seeAllScale)
+                    .onFocusChanged { seeAllFocused = it.isFocused }
+                    .border(if (seeAllFocused) 2.dp else 0.dp, if (seeAllFocused) Color.White else Color.Transparent, RoundedCornerShape(12.dp))
+                    .focusable().clickable(onClick = onSeeAll)
+                    .background(Color(0xFF151D30), RoundedCornerShape(12.dp)).padding(12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     Icon(Icons.Default.ArrowForward, null, tint = Color.White, modifier = Modifier.size(28.dp))
                     Text(stringResource(R.string.see_all), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
