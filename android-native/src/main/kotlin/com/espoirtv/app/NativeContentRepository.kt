@@ -108,7 +108,7 @@ object NativeContentRepository {
             val epg = runCatching { loadEpg(epgUrl) }.getOrDefault(emptyMap())
             val now = System.currentTimeMillis()
             return@withContext combined.map { item ->
-                val shows = epg[item.tvgId].orEmpty()
+                val shows = item.tvgId?.let { epg[it] }.orEmpty()
                 val current = shows.firstOrNull { now >= it.first && now < it.second }
                 val next = shows.firstOrNull { it.first > now }
                 item.copy(nowPlaying = current?.third, nextPlaying = next?.third)
