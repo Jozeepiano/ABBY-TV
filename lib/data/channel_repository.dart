@@ -124,6 +124,7 @@ class ChannelRepository {
       }
       final urls = <String>[];
       for (final item in config['channelPlaylists'] as List) {
+        if (item is Map && item['enabled'] == false) continue;
         final value = item is Map
             ? item['url']?.toString().trim()
             : item?.toString().trim();
@@ -151,11 +152,12 @@ class ChannelRepository {
     // every large playlist or reparse the full programme guide.
     // The curated all-category playlist loads first; later sources fill gaps.
     final remotePlaylists = await _loadRemoteChannelPlaylistUrls();
-    final playlists = <String>[
-      ...remotePlaylists,
-      ApiEndpoints.africaPlaylist,
-      ApiEndpoints.lgUsPlaylist,
-    ];
+    // The remote config is the authoritative all-channel catalogue. Do not
+    // append large fallback lists when it is available: that made the TV
+    // screen wait for unrelated sources even after the main playlist loaded.
+    final playlists = remotePlaylists.isNotEmpty
+        ? remotePlaylists
+        : <String>[ApiEndpoints.africaPlaylist, ApiEndpoints.lgUsPlaylist];
     final allChannels = <Channel>[];
     final seenUrls = <String>{};
     final seenNames = <String>{};
@@ -163,10 +165,13 @@ class ChannelRepository {
       try {
         final response = await http.get(
           Uri.parse(playlistUrl),
-          headers: const {'Accept': 'audio/x-mpegurl, application/vnd.apple.mpegurl, */*'},
-        ).timeout(const Duration(seconds: 45));
+          headers: const {
+            'Accept': 'audio/x-mpegurl, application/vnd.apple.mpegurl, */*',
+          },
+        ).timeout(const Duration(seconds: 30));
         if (response.statusCode < 200 || response.statusCode >= 300) continue;
-        for (final channel in await compute(_parseM3uInBackground, response.body)) {
+        final parsed = await compute(_parseM3uInBackground, response.body);
+        for (final channel in parsed) {
           final stream = channel.streamUrl;
           if (stream == null || stream.isEmpty) continue;
           final normalizedName = channel.name.trim().toLowerCase();
@@ -174,16 +179,18 @@ class ChannelRepository {
             allChannels.add(channel);
           }
         }
+        // A valid main playlist is enough to populate Live TV. Avoid waiting
+        // for secondary providers after thousands of channels are available.
+        if (allChannels.isNotEmpty) break;
       } catch (_) {
-        // Continue loading remaining sources when one provider is offline.
+        // Try the next configured source only when this source fails.
       }
     }
     if (allChannels.isEmpty) {
       throw Exception('Hakuna playlist iliyoweza kupakiwa.');
     }
-    // Do not probe every stream before displaying the catalogue.
-    final guide = await _loadEpg();
-    return _attachEpg(allChannels, guide);
+    // EPG is optional and must never block the initial channel catalogue.
+    return allChannels;
   }
 
 
