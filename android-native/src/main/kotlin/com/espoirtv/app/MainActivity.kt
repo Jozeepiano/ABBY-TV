@@ -1,8 +1,6 @@
 package com.espoirtv.app
 
 import android.os.Bundle
-import android.app.Activity
-import androidx.activity.ComponentActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import androidx.activity.compose.BackHandler
@@ -36,7 +34,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,7 +46,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.delay
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent { EspoirTheme { EspoirApp() } }
@@ -100,7 +97,6 @@ private fun EspoirApp() {
     BackHandler {
         if (route == "home") exitDialog = true else nav.popBackStack()
     }
-    val activityContext = LocalContext.current
     if (exitDialog) AlertDialog(
         onDismissRequest = { exitDialog = false },
         title = { Text(stringResource(R.string.exit_title)) },
