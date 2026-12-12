@@ -10,4 +10,5 @@
     <string name="language_device_note">Language resources follow the device language. English, French and Swahili are included.</string>
     <string name="live_channels">Live channels</string><string name="films">Films</string><string name="seasons_episodes">Seasons and episodes</string>
     <string name="matches_highlights">Matches and highlights</string><string name="kids_content">Kids content</string><string name="playlists">Playlists</string>
+    <string name="play">Play</string><string name="back">Back</string><string name="sample_detail">Sample catalogue item. Connect a content source to show real descriptions and availability.</string><string name="sample_playback">Demo playback screen. Live stream and VOD playback will connect to the existing ESPOIR TV sources in the integration phase.</string>
 </resources>
