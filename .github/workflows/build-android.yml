@@ -66,6 +66,7 @@ jobs:
               implementation("androidx.navigation:navigation-compose:2.8.2")
               implementation("androidx.media3:media3-exoplayer:1.4.1")
               implementation("androidx.media3:media3-ui:1.4.1")
+              testImplementation("junit:junit:4.13.2")
           }
           '''
           if "androidx.compose.material3:material3" not in gradle:
@@ -123,6 +124,13 @@ jobs:
 
       - name: Get packages
         run: flutter pub get
+
+      - name: Run channel classifier unit tests
+        run: |
+          mkdir -p android/app/src/test/java/com/espoirtv/app
+          cp android-native/src/test/kotlin/com/espoirtv/app/*.kt android/app/src/test/java/com/espoirtv/app/
+          cd android
+          ./gradlew testDebugUnitTest
 
       - name: Static analysis
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
