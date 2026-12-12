@@ -178,6 +178,21 @@ object NativeContentRepository {
                 }
             }
         }
+        // Include the user's curated 1,119-entry sports playlist in the native TV catalogue.
+        val bundledSports = runCatching {
+            context.assets.open("sports.m3u").bufferedReader(Charsets.UTF_8).use { reader ->
+                parseM3u(reader.readText(), keywords)
+            }
+        }.onFailure { android.util.Log.e("EspoirPlaylist", "Failed to read bundled sports playlist", it) }
+            .getOrDefault(emptyList())
+        bundledSports.forEach { item ->
+            if (item.id !in combined && item.streamUrl !in seenStreamUrls) {
+                combined[item.id] = item
+                seenStreamUrls += item.streamUrl
+            }
+        }
+        android.util.Log.i("EspoirPlaylist", "Added ${bundledSports.size} bundled sports channels")
+
         val fresh = combined.values.toList()
         if (fresh.isNotEmpty()) {
             prefs.edit().putString(CACHE_KEY, encodeItems(fresh)).putLong(CACHE_TIME, System.currentTimeMillis()).apply()
