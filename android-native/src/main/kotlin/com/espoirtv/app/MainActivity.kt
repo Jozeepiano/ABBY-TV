@@ -120,6 +120,7 @@ private fun EspoirApp() {
             composable(key) { NativeCategoryScreen(key, nav) }
         }
         composable("settings") { SettingsScreen(nav) }
+        composable("detail/{title}/{stream}/{headers}") { entry -> DetailScreen(entry.arguments?.getString("title").orEmpty(), entry.arguments?.getString("stream").orEmpty(), entry.arguments?.getString("headers").orEmpty(), nav) }
         composable("player/{title}/{stream}/{headers}") { entry -> NativePlayerScreen(entry.arguments?.getString("title").orEmpty(), entry.arguments?.getString("stream").orEmpty(), entry.arguments?.getString("headers").orEmpty(), nav) }
     }
 }
@@ -347,6 +348,15 @@ private fun stringResourceForCategory(route: String): String = when (route) {
     else -> stringResource(R.string.playlists)
 }
 
+@Composable
+private fun DetailScreen(title: String, stream: String, headers: String, nav: NavHostController) {
+    Column(Modifier.fillMaxSize().background(Color(0xFF030A19)).padding(24.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        TopNavigation("movies") { nav.navigate(it) { launchSingleTop = true } }
+        Text(title, fontSize = 30.sp, fontWeight = FontWeight.Black)
+        Box(Modifier.fillMaxWidth().weight(1f).background(Brush.linearGradient(listOf(Color(0xFF174B88), Color(0xFF11182A))), RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) { Icon(Icons.Default.Movie, null, modifier = Modifier.size(84.dp), tint = Color.White) }
+        Button(onClick = { nav.navigate("player/" + title + "/" + stream + "/" + headers) }, modifier = Modifier.heightIn(min = 52.dp)) { Icon(Icons.Default.PlayArrow, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.play), fontSize = 16.sp) }
+    }
+}
 @Composable
 private fun NativePlayerScreen(title: String, stream: String, headersJson: String, nav: NavHostController) {
     val context = androidx.compose.ui.platform.LocalContext.current
