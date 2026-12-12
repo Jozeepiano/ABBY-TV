@@ -137,11 +137,11 @@ jobs:
 
       - name: Build release APK
         if: inputs.mode == 'build' || github.event_name == 'push'
-        run: flutter build apk --release
+        run: flutter build apk --release --split-per-abi
 
       - name: Upload APK
         if: inputs.mode == 'build' || github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
           name: espoir-tv-release
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: build/app/outputs/flutter-apk/app-*-release.apk
