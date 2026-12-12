@@ -100,12 +100,13 @@ private fun EspoirApp() {
     BackHandler {
         if (route == "home") exitDialog = true else nav.popBackStack()
     }
+    val activityContext = LocalContext.current
     if (exitDialog) AlertDialog(
         onDismissRequest = { exitDialog = false },
         title = { Text(stringResource(R.string.exit_title)) },
         text = { Text(stringResource(R.string.exit_message)) },
         confirmButton = { TextButton(onClick = { exitDialog = false }) { Text(stringResource(R.string.stay)) } },
-        dismissButton = { TextButton(onClick = { exitDialog = false; (LocalContext.current as? Activity)?.finish() }) { Text(stringResource(R.string.exit)) } },
+        dismissButton = { TextButton(onClick = { exitDialog = false; (activityContext as? Activity)?.finish() }) { Text(stringResource(R.string.exit)) } },
         containerColor = Color(0xFF18223A), titleContentColor = Color.White, textContentColor = Color.LightGray
     )
     NavHost(navController = nav, startDestination = "home") {
