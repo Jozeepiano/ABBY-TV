@@ -12,6 +12,61 @@ import '../models/channel.dart';
 import '../models/channel_source.dart';
 
 class ChannelRepository {
+
+  /// Loads movie channels from online M3U playlists in remote configuration.
+  Future<List<Channel>> loadRemoteMovies() async {
+    final config = await _loadRemoteConfig();
+    final movies = config['movies'];
+    if (movies is! Map || movies['enabled'] == false) return const [];
+    final playlists = movies['playlists'];
+    if (playlists is! List) return const [];
+    final result = <Channel>[];
+    final seen = <String>{};
+    for (final item in playlists) {
+      if (item is! Map || item['enabled'] == false) continue;
+      final rawUrl = item['url']?.toString().trim();
+      final uri = rawUrl == null ? null : Uri.tryParse(rawUrl);
+      if (uri == null || !uri.hasAuthority ||
+          (uri.scheme != 'https' && uri.scheme != 'http')) continue;
+      try {
+        final response = await http.get(uri, headers: const {
+          'Accept': 'audio/x-mpegurl, application/vnd.apple.mpegurl, */*',
+        }).timeout(const Duration(seconds: 35));
+        if (response.statusCode < 200 || response.statusCode >= 300) continue;
+        final parsed = await compute(_parseM3uInBackground, response.body);
+        final category = item['category']?.toString().trim();
+        for (final channel in parsed) {
+          final stream = channel.streamUrl;
+          if (stream == null || !seen.add(stream)) continue;
+          result.add(Channel(
+            id: channel.id, name: channel.name,
+            category: category != null && category.isNotEmpty ? category : channel.category,
+            logoUrl: channel.logoUrl, streamUrl: channel.streamUrl,
+            tvgId: channel.tvgId, isVerified: channel.isVerified,
+            httpHeaders: channel.httpHeaders, streamFormat: channel.streamFormat,
+          ));
+        }
+      } catch (_) {
+        // Keep loading other playlists if one source is unavailable.
+      }
+    }
+    return result;
+  }
+
+  Future<Map<String, dynamic>> _loadRemoteConfig() async {
+    try {
+      final response = await http.get(
+        Uri.parse(ApiEndpoints.sportsRemoteConfig),
+        headers: const {'Accept': 'application/json'},
+      ).timeout(const Duration(seconds: 12));
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map) return Map<String, dynamic>.from(decoded);
+      }
+    } catch (_) {}
+    return const <String, dynamic>{};
+  }
+
   static Future<List<Channel>>? _channelsCache;
   static Future<List<Channel>>? _sportsCache;
 
@@ -186,6 +241,8 @@ class ChannelRepository {
         nowPlaying: current?.title,
         nextPlaying: next?.title,
         isVerified: channel.isVerified,
+        httpHeaders: channel.httpHeaders,
+        streamFormat: channel.streamFormat,
       );
     }).toList(growable: false);
   }
@@ -342,6 +399,8 @@ List<Channel> _parseM3uInBackground(String content) {
   String? pendingGroup;
   String? pendingLogo;
   String? pendingTvgId;
+  String? pendingFormat;
+  final pendingHeaders = <String, String>{};
 
   for (final rawLine in lines) {
     final line = rawLine.trim();
@@ -363,9 +422,45 @@ List<Channel> _parseM3uInBackground(String content) {
       pendingGroup = attributes['group-title']?.trim();
       pendingLogo = attributes['tvg-logo']?.trim();
       pendingTvgId = attributes['tvg-id']?.trim();
+      pendingFormat = attributes['format'] ?? attributes['type'];
+      pendingHeaders.clear();
+      for (final entry in attributes.entries) {
+        final key = entry.key.toLowerCase();
+        if (key.startsWith('http-')) {
+          final header = switch (key) {
+            'http-user-agent' => 'User-Agent',
+            'http-referrer' => 'Referer',
+            'http-origin' => 'Origin',
+            'http-cookie' => 'Cookie',
+            _ => key.substring(5),
+          };
+          pendingHeaders[header] = entry.value;
+        }
+      }
       continue;
     }
 
+    if (line.startsWith('#EXTVLCOPT:')) {
+      final option = line.substring('#EXTVLCOPT:'.length);
+      final split = option.indexOf('=');
+      if (split > 0) {
+        final key = option.substring(0, split).trim().toLowerCase();
+        final value = option.substring(split + 1).trim();
+        if (key == 'http-user-agent') pendingHeaders['User-Agent'] = value;
+        if (key == 'http-referrer') pendingHeaders['Referer'] = value;
+        if (key == 'http-origin') pendingHeaders['Origin'] = value;
+      }
+      continue;
+    }
+    if (line.startsWith('#EXTHTTP:')) {
+      try {
+        final decoded = jsonDecode(line.substring('#EXTHTTP:'.length));
+        if (decoded is Map) {
+          decoded.forEach((key, value) => pendingHeaders[key.toString()] = value.toString());
+        }
+      } catch (_) {}
+      continue;
+    }
     if (line.startsWith('#')) continue;
     if (pendingName == null) continue;
 
@@ -376,6 +471,8 @@ List<Channel> _parseM3uInBackground(String content) {
       pendingGroup = null;
       pendingLogo = null;
       pendingTvgId = null;
+      pendingFormat = null;
+      pendingHeaders.clear();
       continue;
     }
 
@@ -392,6 +489,8 @@ List<Channel> _parseM3uInBackground(String content) {
         streamUrl: line,
         tvgId: pendingTvgId == null || pendingTvgId!.isEmpty ? null : pendingTvgId,
         isVerified: false,
+        httpHeaders: Map<String, String>.from(pendingHeaders),
+        streamFormat: pendingFormat ?? (uri.path.toLowerCase().endsWith('.mpd') ? 'dash' : uri.path.toLowerCase().endsWith('.m3u8') ? 'hls' : null),
       ));
     }
 
@@ -399,6 +498,8 @@ List<Channel> _parseM3uInBackground(String content) {
     pendingGroup = null;
     pendingLogo = null;
     pendingTvgId = null;
+    pendingFormat = null;
+    pendingHeaders.clear();
   }
 
   return channels;

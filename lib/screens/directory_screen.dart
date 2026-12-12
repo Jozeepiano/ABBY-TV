@@ -31,10 +31,12 @@ class DirectoryScreen extends StatefulWidget {
     super.key,
     required this.mode,
     this.category,
+    this.language = 'sw',
   });
 
   final DirectoryMode mode;
   final String? category;
+  final String language;
 
   @override
   State<DirectoryScreen> createState() => _DirectoryScreenState();
@@ -51,7 +53,9 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
     super.initState();
     _channelsFuture = widget.mode == DirectoryMode.favorites
         ? Future<List<Channel>>.value(FavoriteChannels.items)
-        : _repository.loadChannels();
+        : widget.mode == DirectoryMode.movies
+            ? _repository.loadRemoteMovies()
+            : _repository.loadChannels();
   }
 
   @override
@@ -60,12 +64,21 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
     super.dispose();
   }
 
+  String _tr(String key) => ({
+    'sw': {'live':'TV Mubashara','movies':'Filamu','series':'Vipindi','categories':'Makundi','favorites':'Vipendwa','search':'Tafuta chaneli...','movieSearch':'Tafuta filamu...'},
+    'en': {'live':'Live TV','movies':'Movies','series':'Series','categories':'Categories','favorites':'My Library','search':'Search channels...','movieSearch':'Search movies...'},
+    'fr': {'live':'TV en direct','movies':'Films','series':'Séries','categories':'Catégories','favorites':'Ma bibliothèque','search':'Rechercher des chaînes...','movieSearch':'Rechercher des films...'},
+    'ar': {'live':'بث مباشر','movies':'أفلام','series':'مسلسلات','categories':'التصنيفات','favorites':'مكتبتي','search':'ابحث عن القنوات...','movieSearch':'ابحث عن الأفلام...'},
+    'es': {'live':'TV en directo','movies':'Películas','series':'Series','categories':'Categorías','favorites':'Mi biblioteca','search':'Buscar canales...','movieSearch':'Buscar películas...'},
+    'pt': {'live':'TV ao vivo','movies':'Filmes','series':'Séries','categories':'Categorias','favorites':'Minha biblioteca','search':'Pesquisar canais...','movieSearch':'Pesquisar filmes...'},
+  }[widget.language]?[key] ?? key);
+
   String get _title {
-    if (widget.mode == DirectoryMode.categories) return 'Categories';
-    if (widget.mode == DirectoryMode.favorites) return 'My Library';
-    if (widget.mode == DirectoryMode.movies) return 'Movies';
-    if (widget.mode == DirectoryMode.series) return 'Series';
-    return widget.category ?? 'Live TV';
+    if (widget.mode == DirectoryMode.categories) return _tr('categories');
+    if (widget.mode == DirectoryMode.favorites) return _tr('favorites');
+    if (widget.mode == DirectoryMode.movies) return _tr('movies');
+    if (widget.mode == DirectoryMode.series) return _tr('series');
+    return widget.category ?? _tr('live');
   }
 
   bool _isMovieChannel(Channel channel) {
@@ -147,6 +160,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                         builder: (_) => DirectoryScreen(
                           mode: DirectoryMode.live,
                           category: category,
+                          language: widget.language,
                         ),
                       ),
                     ),
@@ -159,7 +173,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
           final visible = channels.where((channel) {
             final matchesCategory = widget.category == null || channel.category == widget.category;
             final matchesMode = widget.mode == DirectoryMode.movies
-                ? _isMovieChannel(channel)
+                ? true
                 : widget.mode == DirectoryMode.series
                     ? _isSeriesChannel(channel)
                     : widget.mode == DirectoryMode.live && widget.category == null
@@ -202,10 +216,8 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                   onChanged: (value) => setState(() => _search = value.trim()),
                   decoration: InputDecoration(
                     hintText: widget.mode == DirectoryMode.movies
-                        ? 'Search movie channels...'
-                        : widget.mode == DirectoryMode.series
-                            ? 'Search series channels...'
-                            : 'Search channels...',
+                        ? _tr('movieSearch')
+                        : _tr('search'),
                     prefixIcon: const Icon(Icons.search_rounded),
                     suffixIcon: _search.isEmpty ? null : IconButton(
                       onPressed: () {
@@ -273,7 +285,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                                 onPressed: () => setState(() => FavoriteChannels.toggle(channel)),
                               ),
                               onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute(builder: (_) => PlayerScreen(channel: channel)),
+                                MaterialPageRoute(builder: (_) => PlayerScreen(channel: channel, language: widget.language)),
                               ),
                             ),
                           );

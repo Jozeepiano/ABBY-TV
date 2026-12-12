@@ -6,7 +6,8 @@ import 'player_screen.dart';
 import '../widgets/tv_controls.dart';
 
 class SportsScreen extends StatefulWidget {
-  const SportsScreen({super.key});
+  const SportsScreen({super.key, this.language = 'sw'});
+  final String language;
 
   @override
   State<SportsScreen> createState() => _SportsScreenState();
@@ -19,6 +20,15 @@ class _SportsScreenState extends State<SportsScreen> {
   late final Future<List<Map<String, dynamic>>> _streamfreeFuture =
       _repository.loadStreamfreeStreams();
   String _search = '';
+
+  String _t(String key) => ({
+    'sw': {'sports':'Michezo','search':'Tafuta chaneli za michezo...'},
+    'en': {'sports':'Sports','search':'Search sports channels...'},
+    'fr': {'sports':'Sports','search':'Rechercher des chaînes sportives...'},
+    'ar': {'sports':'الرياضة','search':'ابحث عن القنوات الرياضية...'},
+    'es': {'sports':'Deportes','search':'Buscar canales deportivos...'},
+    'pt': {'sports':'Desporto','search':'Pesquisar canais desportivos...'},
+  }[widget.language]?[key] ?? key);
 
   @override
   void dispose() {
@@ -80,6 +90,7 @@ class _SportsScreenState extends State<SportsScreen> {
                             streamfreeCategory: category,
                             streamfreeKey: key,
                             matchTimestamp: timestamp,
+                            language: widget.language,
                           )),
                         ),
                         child: Padding(
@@ -126,7 +137,7 @@ class _SportsScreenState extends State<SportsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Sports'),
+        title: Text(_t('sports')),
         actions: [
           const TvExitButton(compact: true),
           Padding(
@@ -165,7 +176,7 @@ class _SportsScreenState extends State<SportsScreen> {
                   controller: _searchController,
                   onChanged: (value) => setState(() => _search = value.trim()),
                   decoration: InputDecoration(
-                    hintText: 'Search sports channels...',
+                    hintText: _t('search'),
                     prefixIcon: const Icon(Icons.search),
                     suffixIcon: _search.isEmpty ? null : IconButton(
                       onPressed: () {
@@ -221,7 +232,7 @@ class _SportsScreenState extends State<SportsScreen> {
                               child: InkWell(
                                 autofocus: index == 0,
                                 onTap: () => Navigator.of(context).push(
-                                  MaterialPageRoute(builder: (_) => PlayerScreen(channel: channel)),
+                                  MaterialPageRoute(builder: (_) => PlayerScreen(channel: channel, language: widget.language)),
                                 ),
                                 child: Padding(
                                   padding: const EdgeInsets.all(14),

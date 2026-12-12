@@ -15,6 +15,7 @@ class PlayerScreen extends StatefulWidget {
     this.streamfreeKey,
     this.matchTimestamp,
     this.otvToken,
+    this.language = 'sw',
   });
 
   final Channel channel;
@@ -22,6 +23,7 @@ class PlayerScreen extends StatefulWidget {
   final String? streamfreeKey;
   final String? matchTimestamp;
   final String? otvToken;
+  final String language;
   bool get isStreamfree => streamfreeKey != null && streamfreeCategory != null;
 
   @override
@@ -36,6 +38,15 @@ class _PlayerScreenState extends State<PlayerScreen> {
   String? _error;
   bool _loading = true;
   int _sourceIndex = 0;
+
+  String _t(String key) => ({
+    'sw': {'source':'Chagua chanzo','notStarted':'Chanzo hakijaanza.','sources':'Vyanzo'},
+    'en': {'source':'Choose source','notStarted':'Source has not started.','sources':'Sources'},
+    'fr': {'source':'Choisir la source','notStarted':'La source n’a pas démarré.','sources':'Sources'},
+    'ar': {'source':'اختر المصدر','notStarted':'لم يبدأ المصدر.','sources':'المصادر'},
+    'es': {'source':'Elegir fuente','notStarted':'La fuente no ha iniciado.','sources':'Fuentes'},
+    'pt': {'source':'Escolher fonte','notStarted':'A fonte não iniciou.','sources':'Fontes'},
+  }[widget.language]?[key] ?? key);
 
   @override
   void initState() {
@@ -57,14 +68,15 @@ class _PlayerScreenState extends State<PlayerScreen> {
             ]
           : (widget.channel.streamUrl?.trim().isNotEmpty ?? false)
               ? <ChannelSource>[
-                  ChannelSource(streamUrl: widget.channel.streamUrl),
+                  ChannelSource(streamUrl: widget.channel.streamUrl, headers: widget.channel.httpHeaders, type: widget.channel.streamFormat),
                 ]
               : await _repository.loadChannelSources(widget.channel.id);
       if (sources.isEmpty && (widget.channel.streamUrl?.trim().isNotEmpty ?? false)) {
         sources = [
           ChannelSource(
             streamUrl: widget.channel.streamUrl,
-            headers: const {},
+            headers: widget.channel.httpHeaders,
+            type: widget.channel.streamFormat,
           ),
         ];
       }
@@ -196,13 +208,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
         actions: [
           if (_sources.length > 1)
             PopupMenuButton<int>(
-              tooltip: 'Chagua source',
+              tooltip: _t('source'),
               onSelected: _playSource,
               itemBuilder: (context) => [
                 for (var i = 0; i < _sources.length; i++)
                   PopupMenuItem(
                     value: i,
-                    child: Text(_sources[i].label ?? 'Source ${i + 1}'),
+                    child: Text(_sources[i].label ?? '${_t('source')} ${i + 1}'),
                   ),
               ],
             ),
@@ -259,7 +271,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                         ),
                                       ],
                                     )
-                                  : const Text('Source haijaanza.',
+                                  : Text(_t('notStarted'),
                                       style: TextStyle(color: Colors.white)),
                 ),
               ),
@@ -269,7 +281,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
             Padding(
               padding: const EdgeInsets.all(12),
               child: Text(
-                'Sources: ${_sources.length} • Source ${_sourceIndex + 1}',
+                '${_t('sources')}: ${_sources.length} • ${_t('source')} ${_sourceIndex + 1}',
                 style: const TextStyle(color: Colors.white70),
               ),
             ),

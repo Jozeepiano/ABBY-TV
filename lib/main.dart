@@ -46,6 +46,39 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
   int _selectedTab = 0;
   bool _sidebarExpanded = false;
   String _search = '';
+  String _language = 'sw';
+  static const Map<String, Map<String, String>> _translations = {
+    'sw': {'home':'Mwanzo','live':'TV Mubashara','sports':'Michezo','news':'Habari','movies':'Filamu','shows':'Vipindi','entertainment':'Burudani','countries':'Nchi','categories':'Makundi','favorites':'Vipendwa','discover':'Gundua','search':'Tafuta chaneli, filamu na vipindi','watch':'Tazama TV Mubashara','byCountry':'Kwa Nchi / Bara','africa':'Afrika','europe':'Ulaya','americas':'Amerika','asia':'Asia','oceania':'Oceania','allCountries':'Nchi Zote','liveChannels':'Chaneli za TV Mubashara','language':'Lugha','searchNext':'Tafuta chaneli unayoipenda','searchHint':'Tafuta chaneli, nchi au aina...','moviesCinema':'Filamu na Sinema','updatedOnline':'Filamu husasishwa mtandaoni kupitia M3U.','liveSports':'Michezo Mubashara','liveEvents':'Fuatilia michezo na fungua matangazo yanayopatikana.','yourWorld':'Burudani yako, kila mahali.','menu':'MENYU','all':'Zote'},
+    'en': {'home':'Home','live':'Live TV','sports':'Sports','news':'News','movies':'Movies','shows':'TV Shows','entertainment':'Entertainment','countries':'By Country','categories':'Categories','favorites':'Favorites','discover':'Discover','search':'Search channels, movies and shows','watch':'Watch Live TV','byCountry':'By Country / Continent','africa':'Africa','europe':'Europe','americas':'Americas','asia':'Asia','oceania':'Oceania','allCountries':'All Countries','liveChannels':'Live TV Channels','language':'Language','searchNext':'Find your next favourite channel','searchHint':'Search channels, countries or genres...','moviesCinema':'Movies & Cinema','updatedOnline':'Movies are updated online from M3U playlists.','liveSports':'Live Sports','liveEvents':'Follow the action and open available live events.','yourWorld':'Your world of entertainment.','menu':'MENU','all':'All'},
+    'fr': {'home':'Accueil','live':'TV en direct','sports':'Sports','news':'Actualités','movies':'Films','shows':'Séries TV','entertainment':'Divertissement','countries':'Par pays','categories':'Catégories','favorites':'Favoris','discover':'Découvrir','search':'Rechercher chaînes, films et séries','watch':'Regarder en direct','byCountry':'Par pays / continent','africa':'Afrique','europe':'Europe','americas':'Amériques','asia':'Asie','oceania':'Océanie','allCountries':'Tous les pays','liveChannels':'Chaînes TV en direct','language':'Langue','searchNext':'Trouvez votre prochaine chaîne préférée','searchHint':'Rechercher chaînes, pays ou genres...','moviesCinema':'Films et cinéma','updatedOnline':'Les films sont actualisés en ligne via des listes M3U.','liveSports':'Sports en direct','liveEvents':'Suivez les matchs et ouvrez les directs disponibles.','yourWorld':'Votre univers de divertissement.','menu':'MENU','all':'Tout'},
+    'ar': {'home':'الرئيسية','live':'بث مباشر','sports':'الرياضة','news':'الأخبار','movies':'أفلام','shows':'مسلسلات','entertainment':'ترفيه','countries':'حسب الدولة','categories':'التصنيفات','favorites':'المفضلة','discover':'اكتشف','search':'ابحث عن القنوات والأفلام','watch':'شاهد البث المباشر','byCountry':'حسب الدولة / القارة','africa':'أفريقيا','europe':'أوروبا','americas':'الأمريكتان','asia':'آسيا','oceania':'أوقيانوسيا','allCountries':'كل الدول','liveChannels':'قنوات البث المباشر','language':'اللغة','searchNext':'ابحث عن قناتك المفضلة','searchHint':'ابحث عن القنوات أو الدول...','moviesCinema':'الأفلام والسينما','updatedOnline':'يتم تحديث الأفلام عبر قوائم M3U.','liveSports':'رياضة مباشرة','liveEvents':'تابع المباريات والبث المتاح.','yourWorld':'عالمك من الترفيه.','menu':'القائمة','all':'الكل'},
+    'es': {'home':'Inicio','live':'TV en directo','sports':'Deportes','news':'Noticias','movies':'Películas','shows':'Series','entertainment':'Entretenimiento','countries':'Por país','categories':'Categorías','favorites':'Favoritos','discover':'Descubrir','search':'Buscar canales, películas y series','watch':'Ver TV en directo','byCountry':'Por país / continente','africa':'África','europe':'Europa','americas':'Américas','asia':'Asia','oceania':'Oceanía','allCountries':'Todos los países','liveChannels':'Canales de TV en directo','language':'Idioma','searchNext':'Encuentra tu próximo canal favorito','searchHint':'Buscar canales, países o géneros...','moviesCinema':'Películas y cine','updatedOnline':'Películas actualizadas en línea mediante listas M3U.','liveSports':'Deportes en directo','liveEvents':'Sigue la acción y abre eventos disponibles.','yourWorld':'Tu mundo de entretenimiento.','menu':'MENÚ','all':'Todos'},
+    'pt': {'home':'Início','live':'TV ao vivo','sports':'Desporto','news':'Notícias','movies':'Filmes','shows':'Séries','entertainment':'Entretenimento','countries':'Por país','categories':'Categorias','favorites':'Favoritos','discover':'Descobrir','search':'Pesquisar canais, filmes e séries','watch':'Ver TV ao vivo','byCountry':'Por país / continente','africa':'África','europe':'Europa','americas':'Américas','asia':'Ásia','oceania':'Oceânia','allCountries':'Todos os países','liveChannels':'Canais de TV ao vivo','language':'Idioma','searchNext':'Encontre o seu próximo canal favorito','searchHint':'Pesquisar canais, países ou géneros...','moviesCinema':'Filmes e cinema','updatedOnline':'Filmes atualizados online através de listas M3U.','liveSports':'Desporto ao vivo','liveEvents':'Acompanhe a ação e abra eventos disponíveis.','yourWorld':'O seu mundo de entretenimento.','menu':'MENU','all':'Todos'}
+  };
+  String _tr(String key) => _translations[_language]?[key] ?? _translations['en']![key] ?? key;
+  String get _languageLabel => const {'sw':'Kiswahili','en':'English','fr':'Français','ar':'العربية','es':'Español','pt':'Português'}[_language]!;
+  Widget _languageMenu() => PopupMenuButton<String>(
+    tooltip: _tr('language'),
+    initialValue: _language,
+    onSelected: (value) => setState(() => _language = value),
+    itemBuilder: (context) => const [
+      PopupMenuItem(value:'sw', child:Text('🇹🇿  Kiswahili')),
+      PopupMenuItem(value:'en', child:Text('🇬🇧  English')),
+      PopupMenuItem(value:'fr', child:Text('🇫🇷  Français')),
+      PopupMenuItem(value:'ar', child:Text('🇸🇦  العربية')),
+      PopupMenuItem(value:'es', child:Text('🇪🇸  Español')),
+      PopupMenuItem(value:'pt', child:Text('🇵🇹  Português')),
+    ],
+    child: Padding(padding: const EdgeInsets.symmetric(horizontal:10, vertical:8),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        const Icon(Icons.translate_rounded, size:19, color:Color(0xFF8B9BFF)),
+        const SizedBox(width:6),
+        Text(_languageLabel, style: const TextStyle(fontSize:11, fontWeight:FontWeight.w700)),
+        const Icon(Icons.arrow_drop_down, size:17),
+      ])),
+  );
+
+
   String _selectedCategory = 'All';
   late final Future<List<Channel>> _channelsFuture;
 
@@ -164,12 +197,12 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
             const SizedBox(height: 12),
           ],
           _navItem(Icons.grid_view_rounded, 'Discover', 0, showLabel: _sidebarExpanded),
-          _navItem(Icons.live_tv_rounded, 'Live TV', 1, showLabel: _sidebarExpanded),
-          _navItem(Icons.movie_creation_outlined, 'Movies', 2, showLabel: _sidebarExpanded),
-          _navItem(Icons.video_library_outlined, 'Series', 3, showLabel: _sidebarExpanded),
-          _navItem(Icons.sports_soccer_rounded, 'Sports', 4, showLabel: _sidebarExpanded),
-          _navItem(Icons.explore_outlined, 'Categories', 5, showLabel: _sidebarExpanded),
-          _navItem(Icons.bookmark_border_rounded, 'My Library', 6, showLabel: _sidebarExpanded),
+          _navItem(Icons.live_tv_rounded, _tr('live'), 1, showLabel: _sidebarExpanded),
+          _navItem(Icons.movie_creation_outlined, _tr('movies'), 2, showLabel: _sidebarExpanded),
+          _navItem(Icons.video_library_outlined, _tr('shows'), 3, showLabel: _sidebarExpanded),
+          _navItem(Icons.sports_soccer_rounded, _tr('sports'), 4, showLabel: _sidebarExpanded),
+          _navItem(Icons.explore_outlined, _tr('categories'), 5, showLabel: _sidebarExpanded),
+          _navItem(Icons.bookmark_border_rounded, _tr('favorites'), 6, showLabel: _sidebarExpanded),
           const Spacer(),
           if (_sidebarExpanded) ...[
             Container(
@@ -225,22 +258,22 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
     final Widget page;
     switch (index) {
       case 1:
-        page = const DirectoryScreen(mode: DirectoryMode.live);
+        page = DirectoryScreen(mode: DirectoryMode.live, language: _language);
         break;
       case 2:
-        page = const DirectoryScreen(mode: DirectoryMode.movies);
+        page = DirectoryScreen(mode: DirectoryMode.movies, language: _language);
         break;
       case 3:
-        page = const DirectoryScreen(mode: DirectoryMode.series);
+        page = DirectoryScreen(mode: DirectoryMode.series, language: _language);
         break;
       case 4:
-        page = const SportsScreen();
+        page = SportsScreen(language: _language);
         break;
       case 5:
-        page = const DirectoryScreen(mode: DirectoryMode.categories);
+        page = DirectoryScreen(mode: DirectoryMode.categories, language: _language);
         break;
       default:
-        page = const DirectoryScreen(mode: DirectoryMode.favorites);
+        page = DirectoryScreen(mode: DirectoryMode.favorites, language: _language);
     }
 
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
@@ -284,7 +317,7 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
   Widget _topBar(bool wide) => Row(children: [
     if (!wide) ...[_brand(), const Spacer()]
     else ...[
-      const Text('Discover', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
+      Text(_tr('discover'), style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
       const Spacer(),
     ],
     SizedBox(
@@ -309,6 +342,8 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
           ),
     ),
     const SizedBox(width: 8),
+    _languageMenu(),
+    const SizedBox(width: 6),
     const TvExitButton(compact: true),
   ]);
 
