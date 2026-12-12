@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - espoir-tv-build
-      - integration/build170-remote-movies
+      - integration/build170-remote-movies\n      - native-compose-tv-home
   workflow_dispatch:
     inputs:
       mode:
@@ -31,6 +31,43 @@ jobs:
 
       - name: Generate Android project files
         run: flutter create --platforms=android --org com.espoirtv --project-name app .
+
+      - name: Install native Kotlin Compose TV interface
+        run: |
+          mkdir -p android/app/src/main/kotlin/com/espoirtv/app
+          cp android-native/src/main/kotlin/com/espoirtv/app/MainActivity.kt android/app/src/main/kotlin/com/espoirtv/app/MainActivity.kt
+          mkdir -p android/app/src/main/res
+          cp -R android-native/src/main/res/. android/app/src/main/res/
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          settings = Path("android/settings.gradle.kts").read_text()
+          match = re.search(r'id\(["\']org\.jetbrains\.kotlin\.android["\']\)\s+version\s+["\']([^"\']+)', settings)
+          if not match:
+              match = re.search(r'id\(["\']org\.jetbrains\.kotlin\.android["\']\) version ["\']([^"\']+)', settings)
+          kotlin_version = match.group(1) if match else "2.0.0"
+          gradle_path = Path("android/app/build.gradle.kts")
+          gradle = gradle_path.read_text()
+          if "org.jetbrains.kotlin.plugin.compose" not in gradle:
+              gradle = re.sub(r'(plugins\s*\{)', r'\1\n    id("org.jetbrains.kotlin.plugin.compose") version "' + kotlin_version + '"', gradle, count=1)
+          if "buildFeatures" not in gradle:
+              gradle = gradle.replace("android {", "android {\n    buildFeatures { compose = true }", 1)
+          deps = '''
+          dependencies {
+              implementation(platform("androidx.compose:compose-bom:2024.09.03"))
+              implementation("androidx.activity:activity-compose:1.9.2")
+              implementation("androidx.appcompat:appcompat:1.7.0")
+              implementation("androidx.compose.ui:ui")
+              implementation("androidx.compose.ui:ui-tooling-preview")
+              implementation("androidx.compose.material3:material3")
+              implementation("androidx.compose.material:material-icons-extended")
+              implementation("androidx.navigation:navigation-compose:2.8.2")
+          }
+          '''
+          if "androidx.compose.material3:material3" not in gradle:
+              gradle += "\n" + deps
+          gradle_path.write_text(gradle)
+          PY
 
       - name: Set Android application ID, label and minimum SDK
         run: |

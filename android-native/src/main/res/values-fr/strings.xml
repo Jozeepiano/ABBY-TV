@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">ESPOIR TV</string>
+    <string name="home">Accueil</string><string name="live_tv">TV en direct</string><string name="movies">Films</string>
+    <string name="series">Séries</string><string name="sports">Sports</string><string name="kids">Enfants</string>
+    <string name="music">Musique</string><string name="settings">Paramètres</string>
+    <string name="tagline">Votre Télé, Votre Monde !</string><string name="welcome">Divertissement • Information • Inspiration</string>
+    <string name="recommended">Recommandé pour vous</string><string name="popular">Populaire</string><string name="featured">À la une</string>
+    <string name="exit_title">Quitter ESPOIR TV ?</string><string name="exit_message">Voulez-vous quitter l’application ?</string>
+    <string name="stay">Rester</string><string name="exit">Quitter</string><string name="language">Langue de l’application</string>
+    <string name="language_device_note">La langue suit celle de l’appareil. Anglais, français et swahili sont inclus.</string>
+    <string name="live_channels">Chaînes en direct</string><string name="films">Films</string><string name="seasons_episodes">Saisons et épisodes</string>
+    <string name="matches_highlights">Matchs et temps forts</string><string name="kids_content">Contenu pour enfants</string><string name="playlists">Listes de lecture</string>
+    <string name="play">Lire</string><string name="back">Retour</string><string name="sample_detail">Élément de catalogue de démonstration. Connectez une source pour afficher les détails réels.</string><string name="sample_playback">Écran de lecture de démonstration. Les sources réelles seront connectées lors de l’intégration.</string>
+</resources>
