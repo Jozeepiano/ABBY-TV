@@ -2,6 +2,7 @@ package com.espoirtv.app
 
 import android.os.Bundle
 import android.app.Activity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import androidx.activity.compose.BackHandler
