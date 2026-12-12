@@ -130,7 +130,7 @@ jobs:
           mkdir -p android/app/src/test/java/com/espoirtv/app
           cp android-native/src/test/kotlin/com/espoirtv/app/*.kt android/app/src/test/java/com/espoirtv/app/
           cd android
-          ./gradlew testDebugUnitTest
+          ./gradlew :app:testDebugUnitTest
 
       - name: Static analysis
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
