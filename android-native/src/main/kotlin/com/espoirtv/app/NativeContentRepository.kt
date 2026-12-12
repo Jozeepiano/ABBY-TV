@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Xml
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 import org.xmlpull.v1.XmlPullParser
 import java.net.HttpURLConnection
@@ -18,14 +19,17 @@ data class TvItem(
     val tvgId: String? = null,
     val nowPlaying: String? = null,
     val nextPlaying: String? = null,
-    val headers: Map<String, String> = emptyMap()
+    val headers: Map<String, String> = emptyMap(),
+    val id: String = ChannelClassifier.stableId(tvgId, streamUrl)
 )
 
 object NativeContentRepository {
-    private const val REMOTE_CONFIG = "https://raw.githubusercontent.com/Jozeepiano/ESPOIR-TV/main/abby-tv-config.json"
-    private const val AFRICA_M3U = "https://iptv-org.github.io/iptv/regions/afr.m3u"
-    private const val LG_US_M3U = "https://raw.githubusercontent.com/BuddyChewChew/lg-playlist-generator/refs/heads/main/lg_channels_us.m3u"
+    private const val REMOTE_CONFIG = "https://raw.githubusercontent.com/Jozeepiano/ESPOIR-TV/main/espoir-tv-config.json"
     private const val DEFAULT_EPG = "https://epg.kanya.io/us/guide.xml.gz"
+    private const val CACHE_NAME = "espoir_channel_catalogue"
+    private const val CACHE_KEY = "all_channels_json"
+    private const val CACHE_TIME = "all_channels_cached_at"
+    private const val CACHE_TTL_MS = 6 * 60 * 60 * 1000L
 
     private fun get(url: String): ByteArray {
         val connection = URL(url).openConnection() as HttpURLConnection
@@ -39,10 +43,13 @@ object NativeContentRepository {
         } finally { connection.disconnect() }
     }
 
-    private fun parseM3u(text: String, defaultCategory: String): List<TvItem> {
+    internal fun parseM3u(
+        text: String,
+        keywords: Map<ChannelCategory, List<String>> = ChannelClassifier.defaultKeywords
+    ): List<TvItem> {
         val rows = mutableListOf<TvItem>()
         var title: String? = null
-        var category = defaultCategory
+        var groupTitle: String? = null
         var logo: String? = null
         var tvgId: String? = null
         var headers = emptyMap<String, String>()
@@ -50,7 +57,7 @@ object NativeContentRepository {
             val line = line0.trim()
             if (line.startsWith("#EXTINF", true)) {
                 title = line.substringAfterLast(',').trim().ifBlank { "Unknown channel" }
-                category = Regex("""group-title="([^"]*)"""", RegexOption.IGNORE_CASE).find(line)?.groupValues?.get(1) ?: defaultCategory
+                groupTitle = Regex("""group-title="([^"]*)"""", RegexOption.IGNORE_CASE).find(line)?.groupValues?.get(1)
                 logo = Regex("""tvg-logo="([^"]*)"""", RegexOption.IGNORE_CASE).find(line)?.groupValues?.get(1)
                 tvgId = Regex("""tvg-id="([^"]*)"""", RegexOption.IGNORE_CASE).find(line)?.groupValues?.get(1)
                 headers = emptyMap()
@@ -65,57 +72,113 @@ object NativeContentRepository {
                 }
             } else if (line.isNotEmpty() && !line.startsWith("#") && title != null) {
                 if (line.startsWith("http://") || line.startsWith("https://")) {
-                    rows += TvItem(title!!, category, line, logo, tvgId, headers = headers)
+                    val category = ChannelClassifier.classify(groupTitle, title!!, keywords)
+                    rows += TvItem(title!!, category.key, line, logo, tvgId, headers = headers)
                 }
-                title = null; logo = null; tvgId = null; headers = emptyMap()
+                title = null
+                groupTitle = null
+                logo = null
+                tvgId = null
+                headers = emptyMap()
             }
         }
         return rows
     }
 
     suspend fun load(context: Context, route: String): List<TvItem> = withContext(Dispatchers.IO) {
-        val configText = runCatching { String(get(REMOTE_CONFIG)) }.getOrDefault("{}")
-        val config = runCatching { JSONObject(configText) }.getOrDefault(JSONObject())
-        val urls = when (route) {
-            "live" -> listOf(AFRICA_M3U, LG_US_M3U)
-            "sports" -> listOf("asset://sports.m3u")
-            "movies" -> {
-                val movieConfig = config.optJSONObject("movies")
-                if (movieConfig?.optBoolean("enabled", true) == false) emptyList()
-                else {
-                    val array = movieConfig?.optJSONArray("playlists")
-                    (0 until (array?.length() ?: 0)).mapNotNull { i ->
-                        val item = array?.optJSONObject(i) ?: return@mapNotNull null
-                        if (!item.optBoolean("enabled", true)) null else item.optString("url").takeIf { it.startsWith("http") }
-                    }
-                }
-            }
-            else -> emptyList()
+        val all = loadAll(context)
+        val category = when (route) {
+            "movies" -> ChannelCategory.MOVIES
+            "series" -> ChannelCategory.SERIES
+            "sports" -> ChannelCategory.SPORTS
+            "kids" -> ChannelCategory.KIDS
+            "music" -> ChannelCategory.MUSIC
+            else -> null
         }
-        val combined = mutableListOf<TvItem>()
-        val seen = mutableSetOf<String>()
-        for (url in urls) {
-            val bytes = runCatching {
-                if (url.startsWith("asset://")) context.assets.open(url.removePrefix("asset://")).use { it.readBytes() }
-                else get(url)
-            }.getOrDefault(byteArrayOf())
-            if (bytes.isEmpty()) continue
-            val parsed = parseM3u(String(bytes), route)
-            parsed.forEach { if (seen.add(it.streamUrl)) combined += it }
-        }
-        if (route == "sports" && combined.isNotEmpty()) {
+        val selected = if (route == "live" || category == null) all else ChannelClassifier.filter(all, category)
+        if (route == "sports" && selected.isNotEmpty()) {
+            val config = readRemoteConfig()
             val epgUrl = config.optString("sportsEpgUrl", DEFAULT_EPG).ifBlank { DEFAULT_EPG }
             val epg = runCatching { loadEpg(epgUrl) }.getOrDefault(emptyMap())
             val now = System.currentTimeMillis()
-            return@withContext combined.map { item ->
+            return@withContext selected.map { item ->
                 val shows = item.tvgId?.let { epg[it] }.orEmpty()
                 val current = shows.firstOrNull { now >= it.first && now < it.second }
                 val next = shows.firstOrNull { it.first > now }
                 item.copy(nowPlaying = current?.third, nextPlaying = next?.third)
             }
         }
-        combined
+        selected
     }
+
+    private suspend fun loadAll(context: Context): List<TvItem> {
+        val prefs = context.getSharedPreferences(CACHE_NAME, Context.MODE_PRIVATE)
+        val cached = prefs.getString(CACHE_KEY, null)
+        val cachedAt = prefs.getLong(CACHE_TIME, 0L)
+        if (!cached.isNullOrBlank() && System.currentTimeMillis() - cachedAt < CACHE_TTL_MS) {
+            decodeItems(cached).takeIf { it.isNotEmpty() }?.let { return it }
+        }
+
+        val config = readRemoteConfig()
+        val urls = linkedSetOf<String>()
+        val channelPlaylists = config.optJSONArray("channelPlaylists")
+        for (i in 0 until (channelPlaylists?.length() ?: 0)) {
+            val entry = channelPlaylists?.optJSONObject(i) ?: continue
+            if (!entry.optBoolean("enabled", true)) continue
+            entry.optString("url").takeIf { it.startsWith("http://") || it.startsWith("https://") }?.let(urls::add)
+        }
+        val moviePlaylists = config.optJSONObject("movies")?.optJSONArray("playlists")
+        for (i in 0 until (moviePlaylists?.length() ?: 0)) {
+            val entry = moviePlaylists?.optJSONObject(i) ?: continue
+            if (!entry.optBoolean("enabled", true)) continue
+            entry.optString("url").takeIf { it.startsWith("http://") || it.startsWith("https://") }?.let(urls::add)
+        }
+
+        val keywords = ChannelClassifier.fromConfig(config)
+        val combined = linkedMapOf<String, TvItem>()
+        for (url in urls) {
+            val bytes = runCatching { get(url) }.getOrDefault(byteArrayOf())
+            if (bytes.isEmpty()) continue
+            parseM3u(String(bytes), keywords).forEach { item ->
+                combined.putIfAbsent(item.id, item)
+            }
+        }
+        val fresh = combined.values.toList()
+        if (fresh.isNotEmpty()) {
+            prefs.edit().putString(CACHE_KEY, encodeItems(fresh)).putLong(CACHE_TIME, System.currentTimeMillis()).apply()
+            return fresh
+        }
+        return cached?.let(::decodeItems).orEmpty()
+    }
+
+    private fun readRemoteConfig(): JSONObject {
+        val text = runCatching { String(get(REMOTE_CONFIG)) }.getOrDefault("{}")
+        return runCatching { JSONObject(text) }.getOrDefault(JSONObject())
+    }
+
+    private fun encodeItems(items: List<TvItem>): String = JSONArray().apply {
+        items.forEach { item ->
+            put(JSONObject().apply {
+                put("name", item.name); put("category", item.category); put("streamUrl", item.streamUrl)
+                put("logoUrl", item.logoUrl ?: JSONObject.NULL); put("tvgId", item.tvgId ?: JSONObject.NULL)
+                put("headers", JSONObject(item.headers)); put("id", item.id)
+            })
+        }
+    }.toString()
+
+    private fun decodeItems(json: String): List<TvItem> = runCatching {
+        val array = JSONArray(json)
+        (0 until array.length()).mapNotNull { i ->
+            val item = array.optJSONObject(i) ?: return@mapNotNull null
+            val headersJson = item.optJSONObject("headers") ?: JSONObject()
+            val headers = buildMap { headersJson.keys().forEach { put(it, headersJson.optString(it)) } }
+            val stream = item.optString("streamUrl")
+            TvItem(item.optString("name"), item.optString("category"), stream,
+                item.optString("logoUrl").takeIf { it.isNotBlank() && it != "null" },
+                item.optString("tvgId").takeIf { it.isNotBlank() && it != "null" },
+                headers = headers, id = item.optString("id", ChannelClassifier.stableId(null, stream)))
+        }
+    }.getOrDefault(emptyList())
 
     private fun loadEpg(url: String): Map<String, List<Triple<Long, Long, String>>> {
         val bytes = get(url)
@@ -152,9 +215,8 @@ object NativeContentRepository {
     private fun parseXmlTime(value: String?): Long {
         if (value.isNullOrBlank()) return 0L
         return runCatching {
-            val raw = value.trim()
             val fmt = java.text.SimpleDateFormat("yyyyMMddHHmmss Z", java.util.Locale.US)
-            fmt.parse(raw)?.time ?: 0L
+            fmt.parse(value.trim())?.time ?: 0L
         }.getOrDefault(0L)
     }
 }
