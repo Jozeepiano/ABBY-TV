@@ -33,12 +33,16 @@ object NativeContentRepository {
 
     private fun get(url: String): ByteArray {
         val connection = URL(url).openConnection() as HttpURLConnection
-        connection.connectTimeout = 15000
-        connection.readTimeout = 35000
+        connection.connectTimeout = 30000
+        connection.readTimeout = 90000
         connection.setRequestProperty("User-Agent", "ESPOIR-TV/1.0 AndroidTV")
         connection.setRequestProperty("Accept", "*/*")
+        connection.setRequestProperty("Accept-Encoding", "identity")
         return try {
-            if (connection.responseCode !in 200..299) byteArrayOf()
+            if (connection.responseCode !in 200..299) {
+                android.util.Log.e("EspoirPlaylist", "HTTP ${connection.responseCode} while loading $url")
+                byteArrayOf()
+            }
             else connection.inputStream.use { it.readBytes() }
         } finally { connection.disconnect() }
     }
@@ -156,9 +160,13 @@ object NativeContentRepository {
         val combined = linkedMapOf<String, TvItem>()
         val seenStreamUrls = mutableSetOf<String>()
         for (url in urls) {
-            val bytes = runCatching { get(url) }.getOrDefault(byteArrayOf())
+            val bytes = runCatching { get(url) }.onFailure { android.util.Log.e("EspoirPlaylist", "Failed to download $url", it) }.getOrDefault(byteArrayOf())
             if (bytes.isEmpty()) continue
-            parseM3u(String(bytes), keywords).forEach { item ->
+            val parsed = runCatching { parseM3u(String(bytes, Charsets.UTF_8), keywords) }
+                .onFailure { android.util.Log.e("EspoirPlaylist", "Failed to parse $url", it) }
+                .getOrDefault(emptyList())
+            android.util.Log.i("EspoirPlaylist", "Loaded ${parsed.size} channels from $url")
+            parsed.forEach { item ->
                 if (item.id !in combined && item.streamUrl !in seenStreamUrls) {
                     combined[item.id] = item
                     seenStreamUrls += item.streamUrl
