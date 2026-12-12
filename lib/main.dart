@@ -5,6 +5,7 @@ import 'models/channel.dart';
 import 'screens/player_screen.dart';
 import 'screens/directory_screen.dart';
 import 'screens/sports_screen.dart';
+import 'screens/live_tv_browse_screen.dart';
 import 'widgets/tv_controls.dart';
 
 void main() => runApp(const EspoirTvApp());
@@ -258,7 +259,7 @@ class _EspoirHomePageState extends State<EspoirHomePage> {
     final Widget page;
     switch (index) {
       case 1:
-        page = DirectoryScreen(mode: DirectoryMode.live, language: _language);
+        page = LiveTvBrowseScreen(language: _language);
         break;
       case 2:
         page = DirectoryScreen(mode: DirectoryMode.movies, language: _language);
