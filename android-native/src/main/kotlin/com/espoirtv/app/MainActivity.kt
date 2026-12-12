@@ -247,22 +247,22 @@ private object SampleContent {
 }
 
 @Composable
-private fun ContentRow(title: String, posters: List<Poster>) {
+private fun ContentRow(title: String, posters: List<Poster>, onSelect: (Poster) -> Unit = {}) {
     Column(Modifier.padding(top = 22.dp)) {
         Text(title, Modifier.padding(horizontal = 20.dp, vertical = 8.dp), fontSize = 20.sp, fontWeight = FontWeight.Bold)
         LazyRow(contentPadding = PaddingValues(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(posters) { PosterCard(it) }
+            items(posters) { poster -> PosterCard(poster) { onSelect(poster) } }
         }
     }
 }
 
 @Composable
-private fun PosterCard(poster: Poster) {
+private fun PosterCard(poster: Poster, onClick: () -> Unit = {}) {
     var focused by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(if (focused) 1.08f else 1f, label = "poster-focus")
     Column(
         Modifier.width(142.dp).scale(scale).onFocusChanged { focused = it.isFocused }
-            .focusable().clickable { }.padding(3.dp)
+            .focusable().clickable(onClick = onClick).padding(3.dp)
     ) {
         Box(
             Modifier.fillMaxWidth().height(100.dp).background(
