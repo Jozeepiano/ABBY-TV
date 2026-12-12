@@ -278,13 +278,15 @@ private object SampleContent {
 @Composable
 private fun ContentRow(title: String, posters: List<Poster>, onSeeAll: (() -> Unit)? = null, onSelect: (Poster) -> Unit = {}) {
     Column(Modifier.padding(top = 22.dp)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.weight(1f))
-            if (onSeeAll != null) TextButton(onClick = onSeeAll) { Text(stringResource(R.string.see_all), color = Color.White) }
-        }
+        Text(title, Modifier.padding(horizontal = 20.dp, vertical = 8.dp), fontSize = 20.sp, fontWeight = FontWeight.Bold)
         LazyRow(contentPadding = PaddingValues(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items(posters, key = { it.channelId ?: it.title }) { poster -> PosterCard(poster) { onSelect(poster) } }
+            if (onSeeAll != null) item {
+                Column(Modifier.width(120.dp).height(145.dp).focusable().clickable(onClick = onSeeAll).background(Color(0xFF151D30), RoundedCornerShape(12.dp)).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    Icon(Icons.Default.ArrowForward, null, tint = Color.White, modifier = Modifier.size(28.dp))
+                    Text(stringResource(R.string.see_all), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                }
+            }
         }
     }
 }
@@ -311,7 +313,7 @@ private fun PosterCard(poster: Poster, onClick: () -> Unit = {}) {
         Box(
             Modifier.fillMaxWidth().height(100.dp).background(
                 Brush.verticalGradient(listOf(poster.color, Color(0xFF10182B))), RoundedCornerShape(12.dp)
-            ).border(if (focused) 3.dp else 0.dp, if (focused) Color(0xFFFFD22D) else Color.Transparent, RoundedCornerShape(12.dp)),
+            ).border(if (focused) 3.dp else 0.dp, if (focused) Color.White else Color.Transparent, RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center
         ) {
             Icon(Icons.Default.Movie, null, tint = Color.White.copy(alpha = .85f), modifier = Modifier.size(34.dp))
