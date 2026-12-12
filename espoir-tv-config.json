@@ -1,0 +1,24 @@
+{
+  "version": 2,
+  "sportsEpgUrl": "https://epg.kanya.io/us/guide.xml.gz",
+  "channelPlaylists": [
+    {
+      "name": "All Categories — Streamline IPTV + Nexonic",
+      "url": "https://raw.githubusercontent.com/Jozeepiano/ESPOIR-TV/fbbdc02908a449c9cbb8acc28927efb55f5b2f50/remote/index-clean.m3u",
+      "enabled": true
+    },
+    {
+      "name": "Doubo Shared Sources",
+      "url": "https://doubo-sources.mawei.workers.dev/v1/subscribe.m3u",
+      "enabled": true
+    }
+  ],
+  "categoryKeywords": {
+    "movies": ["movie", "movies", "cinema", "film", "films", "filamu", "cine", "kino"],
+    "series": ["series", "serie", "séries", "novela", "drama", "telenovela", "tamthilia"],
+    "kids": ["kids", "kid", "children", "enfants", "junior", "cartoon", "toon", "watoto", "baby"],
+    "music": ["music", "musique", "muziki", "hits", "mtv", "clip", "radio tv", "gospel", "rumba"],
+    "sports": ["sport", "sports", "football", "soccer", "foot", "match", "supersport", "goal", "ligi"],
+    "news": ["news", "info", "habari", "journal"]
+  }
+}
