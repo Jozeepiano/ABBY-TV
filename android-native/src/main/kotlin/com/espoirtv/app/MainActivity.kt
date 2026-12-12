@@ -1,7 +1,10 @@
 package com.espoirtv.app
 
 import android.os.Bundle
+import android.app.Activity
 import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.animation.core.animateFloatAsState
@@ -33,6 +36,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -101,7 +105,7 @@ private fun EspoirApp() {
         title = { Text(stringResource(R.string.exit_title)) },
         text = { Text(stringResource(R.string.exit_message)) },
         confirmButton = { TextButton(onClick = { exitDialog = false }) { Text(stringResource(R.string.stay)) } },
-        dismissButton = { TextButton(onClick = { exitDialog = false }) { Text(stringResource(R.string.exit)) } },
+        dismissButton = { TextButton(onClick = { exitDialog = false; (LocalContext.current as? Activity)?.finish() }) { Text(stringResource(R.string.exit)) } },
         containerColor = Color(0xFF18223A), titleContentColor = Color.White, textContentColor = Color.LightGray
     )
     NavHost(navController = nav, startDestination = "home") {
@@ -283,7 +287,7 @@ private fun CategoryScreen(route: String, nav: NavHostController) {
                 TextButton(onClick = { nav.navigate("home") { popUpTo("home") { inclusive = false } } }) { Text(stringResource(R.string.home)) }
             }
         }
-        item { ContentRow(stringResource(R.string.featured), list.mapIndexed { i, s -> Poster(s, stringResourceForCategory(route), categoryColors[i % categoryColors.size]) }) }
+        item {\n            val subtitle = stringResourceForCategory(route)\n            ContentRow(stringResource(R.string.featured), list.mapIndexed { i, s -> Poster(s, subtitle, categoryColors[i % categoryColors.size]) })\n        }
         item { ContentRow(stringResource(R.string.recommended), SampleContent.recommended) }
         item { ContentRow(stringResource(R.string.popular), SampleContent.popular) }
     }
@@ -306,11 +310,11 @@ private fun SettingsScreen(nav: NavHostController) {
         Text(stringResource(R.string.settings), fontSize = 30.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 20.dp))
         Text(stringResource(R.string.language), fontSize = 18.sp)
         Text(stringResource(R.string.language_device_note), color = Color.LightGray, fontSize = 14.sp)
-        listOf("English", "Français", "Kiswahili").forEach { language ->
+        listOf("English" to "en", "Français" to "fr", "Kiswahili" to "sw").forEach { (language, tag) ->
             var focused by remember { mutableStateOf(false) }
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp).background(Color(0xFF111A2C), RoundedCornerShape(12.dp))
                 .onFocusChanged { focused = it.isFocused }.border(if (focused) 2.dp else 0.dp, Color.White, RoundedCornerShape(12.dp))
-                .focusable().clickable { }.padding(16.dp)) { Text(language, fontSize = 16.sp) }
+                .focusable().clickable { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag)) }.padding(16.dp)) { Text(language, fontSize = 16.sp) }
         }
     }
 }
