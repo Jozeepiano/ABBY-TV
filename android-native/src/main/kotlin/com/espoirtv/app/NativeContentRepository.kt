@@ -111,6 +111,24 @@ object NativeContentRepository {
         selected
     }
 
+    suspend fun getRecommended(context: Context): List<TvItem> = withContext(Dispatchers.IO) {
+        val all = loadAll(context).distinctBy { it.id }
+        val priority = listOf("series", "movies", "sports", "kids", "music", "live")
+        val buckets = priority.associateWith { key ->
+            when (key) {
+                "live" -> all.filter { it.category !in setOf("movies", "series", "sports", "kids", "music") }
+                else -> all.filter { it.category == key }
+            }.sortedBy { it.name.lowercase() }
+        }
+        val result = mutableListOf<TvItem>()
+        var index = 0
+        while (result.size < 12 && buckets.values.any { index < it.size }) {
+            priority.forEach { key -> buckets[key]?.getOrNull(index)?.let { item -> if (result.none { it.id == item.id }) result += item } }
+            index++
+        }
+        result
+    }
+
     private suspend fun loadAll(context: Context): List<TvItem> {
         val prefs = context.getSharedPreferences(CACHE_NAME, Context.MODE_PRIVATE)
         val cached = prefs.getString(CACHE_KEY, null)
