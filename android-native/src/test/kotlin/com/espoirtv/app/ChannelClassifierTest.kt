@@ -23,7 +23,7 @@ class ChannelClassifierTest {
 
     @Test fun categoryMatchingIsCaseInsensitiveAndUsesWordBoundaries() {
         assertEquals(ChannelCategory.MUSIC, ChannelClassifier.classify("MUSIQUE", "Station 1"))
-        assertEquals(ChannelCategory.OTHER, ChannelClassifier.classify(null, "Kidsville Business News"))
+        assertEquals(ChannelCategory.OTHER, ChannelClassifier.classify(null, "Kidsville Business Network"))
     }
 
     @Test fun stableIdPrefersTvgIdAndFallsBackToStreamUrl() {
